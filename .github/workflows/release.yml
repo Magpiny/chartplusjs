@@ -1,0 +1,150 @@
+# chartplusjs/.github/workflows/release.yml
+name: Release & Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout chartplusjs
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+          cache: "npm"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, build & test all runtimes (npm, pnpm, bun, deno, vite)
+        env:
+          REQUIRE_ALL_RUNTIMES: "1"
+        run: |
+          npm run typecheck
+          npm run build
+          npm test
+
+      - name: Package GitHub Release bundles & checksums
+        id: bundle
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          OUT_DIR="release-artifacts"
+          STAGE_DIR="${OUT_DIR}/stage/chartplusjs-${TAG}"
+          mkdir -p "${OUT_DIR}" "${STAGE_DIR}"
+
+          # 1. Official npm tarball (.tgz)
+          npm pack --pack-destination "${OUT_DIR}"
+          NPM_TGZ=$(basename "$(ls "${OUT_DIR}"/chartplusjs-*.tgz | head -n 1)")
+
+          # 2. Standalone dist + wasm bundles (.tar.gz and .zip)
+          cp -r dist wasm-dist package.json README.md LICENSE "${STAGE_DIR}/"
+          DIST_TAR="chartplusjs-dist-${TAG}.tar.gz"
+          DIST_ZIP="chartplusjs-dist-${TAG}.zip"
+          tar -czf "${OUT_DIR}/${DIST_TAR}" -C "${OUT_DIR}/stage" "chartplusjs-${TAG}"
+          (cd "${OUT_DIR}/stage" && zip -qr "../${DIST_ZIP}" "chartplusjs-${TAG}")
+          rm -rf "${OUT_DIR}/stage"
+
+          # 3. SHA-256 checksums
+          (
+            cd "${OUT_DIR}"
+            sha256sum "${NPM_TGZ}" "${DIST_TAR}" "${DIST_ZIP}" > SHA256SUMS.txt
+          )
+
+          # 4. Generate release notes
+          PREV_TAG=$(git tag --sort=-v:refname | grep -Fxv "${TAG}" | head -n 1 || true)
+          CORE_COMMIT=$(node -p "JSON.parse(require('fs').readFileSync('wasm-dist/abi-manifest.json','utf8')).coreCommit")
+          WASM_SHA=$(node -p "JSON.parse(require('fs').readFileSync('wasm-dist/abi-manifest.json','utf8')).sha256['chartplus_wasm.wasm']")
+
+          {
+            echo "## chartplusjs ${TAG}"
+            echo ""
+            echo "### Installation"
+            echo ""
+            echo '```bash'
+            echo "# npm / pnpm / bun / deno"
+            echo "npm install chartplusjs"
+            echo "pnpm add chartplusjs"
+            echo "bun add chartplusjs"
+            echo "deno add npm:chartplusjs"
+            echo ""
+            echo "# Or install directly from this GitHub Release tarball:"
+            echo "npm install https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${NPM_TGZ}"
+            echo '```'
+            echo ""
+            echo "### Core WebAssembly Metadata"
+            echo ""
+            echo "- **Core commit:** \`${CORE_COMMIT}\`"
+            echo "- **WASM SHA-256:** \`${WASM_SHA}\`"
+            echo ""
+            echo "### Release Bundles"
+            echo ""
+            echo "- \`${NPM_TGZ}\` — Ready-to-install npm package tarball (ESM, CJS, TypeScript declarations, WASM)"
+            echo "- \`${DIST_TAR}\` / \`${DIST_ZIP}\` — Standalone prebuilt \`dist/\` + \`wasm-dist/\` bundles"
+            echo "- \`SHA256SUMS.txt\` — SHA-256 verification checksums"
+            echo ""
+            echo "### Changes"
+            echo ""
+            if [ -n "${PREV_TAG}" ]; then
+              git log "${PREV_TAG}..${TAG}" --pretty=format:"- %s (%h)"
+            else
+              git log "${TAG}" --pretty=format:"- %s (%h)" -n 30
+            fi
+            echo ""
+            echo ""
+            echo "### Checksums"
+            echo ""
+            echo '```text'
+            cat "${OUT_DIR}/SHA256SUMS.txt"
+            echo '```'
+          } > "${OUT_DIR}/release-notes.md"
+
+          echo "npm_tgz=${NPM_TGZ}" >> "${GITHUB_OUTPUT}"
+          echo "dist_tar=${DIST_TAR}" >> "${GITHUB_OUTPUT}"
+          echo "dist_zip=${DIST_ZIP}" >> "${GITHUB_OUTPUT}"
+
+      - name: Create GitHub Release with bundles & release notes
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "chartplusjs ${{ github.ref_name }}"
+          body_path: release-artifacts/release-notes.md
+          generate_release_notes: true
+          files: |
+            release-artifacts/${{ steps.bundle.outputs.npm_tgz }}
+            release-artifacts/${{ steps.bundle.outputs.dist_tar }}
+            release-artifacts/${{ steps.bundle.outputs.dist_zip }}
+            release-artifacts/SHA256SUMS.txt
+
+      - name: Publish package to npm
+        if: env.NPM_TOKEN != ''
+        run: npm publish --provenance --access public
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

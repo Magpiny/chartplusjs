@@ -1,0 +1,54 @@
+# chartplusjs/.github/workflows/ci.yml
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout chartplusjs
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & build library
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Run ABI & cross-runtime consumer tests (npm, pnpm, bun, deno, vite)
+        env:
+          REQUIRE_ALL_RUNTIMES: "1"
+        run: npm test
+
+      - name: Build documentation & Vite showcase demo
+        run: |
+          npm run docs:build
+          npm run demo:build
+
+      - name: Verify npm package contents
+        run: npm pack --dry-run

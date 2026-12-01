@@ -1,0 +1,10 @@
+{
+  "sourceRepo": "local",
+  "coreCommit": "local-dev",
+  "releaseTag": "local",
+  "builtAt": "2026-12-01T20:37:14.629Z",
+  "sha256": {
+    "chartplus_wasm.wasm": "681f24b14e55bd683bc8dd4d4e9926ebebde38437e0e75316089597ea0e4725f",
+    "chartplus_wasm.js": "d2509ec511f10a95b47e5a417c82082eef9fd0df98b56b5c514146e40ed0642d"
+  }
+}

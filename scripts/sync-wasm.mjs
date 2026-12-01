@@ -1,0 +1,94 @@
+// scripts/sync-wasm.mjs
+// SPDX-License-Identifier: Apache-2.0
+
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT_DIR = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const WASM_DIST_DIR = join(ROOT_DIR, "wasm-dist");
+const CORE_REPO = process.env.CHARTPLUS_CORE_REPO ?? "magpiny/chartplus";
+
+function sha256(buffer) {
+    return createHash("sha256").update(buffer).digest("hex");
+}
+
+function parseArgs(argv) {
+    const localIdx = argv.indexOf("--local");
+    const tagIdx = argv.indexOf("--tag");
+    return {
+        localDir: localIdx !== -1 ? resolve(argv[localIdx + 1]) : null,
+        tag: tagIdx !== -1 ? argv[tagIdx + 1] : "wasm-latest",
+    };
+}
+
+async function syncFromLocal(localDir) {
+    await mkdir(WASM_DIST_DIR, { recursive: true });
+    for (const file of ["chartplus_wasm.wasm", "chartplus_wasm.js"]) {
+        await cp(join(localDir, file), join(WASM_DIST_DIR, file));
+    }
+    const wasmBytes = await readFile(join(WASM_DIST_DIR, "chartplus_wasm.wasm"));
+    const jsBytes = await readFile(join(WASM_DIST_DIR, "chartplus_wasm.js"));
+    const manifest = {
+        sourceRepo: "local",
+        coreCommit: "local-dev",
+        releaseTag: "local",
+        builtAt: new Date().toISOString(),
+        sha256: {
+            "chartplus_wasm.wasm": sha256(wasmBytes),
+            "chartplus_wasm.js": sha256(jsBytes),
+        },
+    };
+    await writeFile(
+        join(WASM_DIST_DIR, "abi-manifest.json"),
+        `${JSON.stringify(manifest, null, 2)}\n`,
+    );
+    console.log(`Synced local Wasm artifacts from ${localDir}`);
+}
+
+async function syncFromRelease(tag) {
+    const url = `https://github.com/${CORE_REPO}/releases/download/${tag}/chartplus-wasm-bundle.tar.gz`;
+    const headers = process.env.GITHUB_TOKEN
+        ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
+        : {};
+
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+        throw new Error(`Failed to fetch ${url}: ${res.status} ${res.statusText}`);
+    }
+
+    const tempDir = await mkdtemp(join(tmpdir(), "chartplus-wasm-"));
+    try {
+        const archivePath = join(tempDir, "bundle.tar.gz");
+        await writeFile(archivePath, Buffer.from(await res.arrayBuffer()));
+        execFileSync("tar", ["-xzf", archivePath, "-C", tempDir]);
+
+        const manifestRaw = await readFile(join(tempDir, "abi-manifest.json"), "utf8");
+        const manifest = JSON.parse(manifestRaw);
+
+        for (const [file, expectedHash] of Object.entries(manifest.sha256)) {
+            const actualHash = sha256(await readFile(join(tempDir, file)));
+            if (actualHash !== expectedHash) {
+                throw new Error(`SHA-256 mismatch for ${file}: expected ${expectedHash}, got ${actualHash}`);
+            }
+        }
+
+        await mkdir(WASM_DIST_DIR, { recursive: true });
+        for (const file of ["chartplus_wasm.wasm", "chartplus_wasm.js", "abi-manifest.json"]) {
+            await cp(join(tempDir, file), join(WASM_DIST_DIR, file));
+        }
+        console.log(`Synced ${CORE_REPO}@${manifest.coreCommit.slice(0, 8)} (${tag})`);
+    } finally {
+        await rm(tempDir, { recursive: true, force: true });
+    }
+}
+
+const { localDir, tag } = parseArgs(process.argv.slice(2));
+if (localDir) {
+    await syncFromLocal(localDir);
+} else {
+    await syncFromRelease(tag);
+}

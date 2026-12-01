@@ -1,0 +1,77 @@
+{
+  "name": "chartplusjs",
+  "version": "0.1.0",
+  "description": "High-performance C++23 & WebAssembly 2D/3D charting engine for HTML5 Canvas",
+  "license": "Apache-2.0",
+  "author": "Wanjare <samuelwanjare@protonmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/magpiny/chartplusjs.git"
+  },
+  "keywords": [
+    "charts",
+    "canvas",
+    "webassembly",
+    "wasm",
+    "data-visualization",
+    "candlestick",
+    "telemetry",
+    "lttb",
+    "typescript"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./wasm": "./wasm-dist/chartplus_wasm.wasm",
+    "./wasm-loader": "./wasm-dist/chartplus_wasm.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "wasm-dist/chartplus_wasm.wasm",
+    "wasm-dist/chartplus_wasm.js",
+    "wasm-dist/abi-manifest.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "sync:wasm": "node scripts/sync-wasm.mjs",
+    "typecheck": "tsc --noEmit && tsc -p demo/tsconfig.json --noEmit",
+    "build": "tsup",
+    "test": "vitest run",
+    "test:consumers": "vitest run tests/package_consumers.test.ts",
+    "demo:dev": "vite --config demo/vite.config.ts --open",
+    "demo:build": "vite build --config demo/vite.config.ts",
+    "demo:preview": "vite preview --config demo/vite.config.ts",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsup": "^8.5.1",
+    "typescript": "^5.7.2",
+    "vitepress": "^1.5.0",
+    "vitest": "^3.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.27.7": true,
+    "esbuild@0.21.5": true
+  }
+}

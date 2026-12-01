@@ -1,0 +1,7 @@
+node_modules/
+dist/
+demo/dist/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+release-artifacts/
+*.tgz

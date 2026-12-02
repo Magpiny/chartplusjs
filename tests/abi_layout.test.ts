@@ -54,6 +54,9 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         expect(runtime.abiVersion.structAbi).toBeGreaterThanOrEqual(1);
         expect(runtime.versionString).toMatch(/^\d+\.\d+\.\d+$/);
 
+        const margins = runtime.getDefaultMargins();
+        expect(margins).toEqual({ left: 56, right: 20, top: 24, bottom: 40 });
+
         const L = runtime.layout;
         expect(L.length).toBe(190);
         expect(L[LayoutIdx.SIZE_PTR]).toBe(4);

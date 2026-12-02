@@ -37,7 +37,11 @@ export * from "./types/chart_config.js";
 export * from "./types/common.js";
 export * from "./types/series.js";
 
-export { Canvas2DRenderer } from "./render/canvas2d_renderer.js";
+export {
+    Canvas2DRenderer,
+    type Canvas2DContext,
+    type CanvasSurface,
+} from "./render/canvas2d_renderer.js";
 export {
     ChartCanvasHost,
     type ChartCanvasHostOptions,

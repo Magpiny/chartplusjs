@@ -1,6 +1,12 @@
 # chartplusjs
 
-High-performance C++23 & WebAssembly 2D/3D charting engine for HTML5 Canvas — built for browsers, Web Workers, Vite, Node.js, Bun, and Deno.
+[![npm version](https://img.shields.io/npm/v/chartplusjs?color=0284c7&label=npm)](https://www.npmjs.com/package/chartplusjs)
+[![Docs](https://img.shields.io/badge/docs-magpiny.github.io%2Fchartplusjs-0b1d3a)](https://magpiny.github.io/chartplusjs/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-38bdf8)](./LICENSE)
+
+High-performance C++23 & WebAssembly 2D/3D charting engine for HTML5 `<canvas>` and `OffscreenCanvas` — built for browsers, Web Workers, Vite, Node.js, Bun, and Deno.
+
+📖 **Full Documentation & Contributor Guide:** **[https://magpiny.github.io/chartplusjs/](https://magpiny.github.io/chartplusjs/)**
 
 ## Features
 

@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT_DIR = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const WASM_DIST_DIR = join(ROOT_DIR, "wasm-dist");
-const CORE_REPO = process.env.CHARTPLUS_CORE_REPO ?? "magpiny/chartplus";
+const CORE_REPO = process.env.CHARTPLUS_CORE_REPO ?? "Magpiny/chartplus";
 
 function sha256(buffer) {
     return createHash("sha256").update(buffer).digest("hex");

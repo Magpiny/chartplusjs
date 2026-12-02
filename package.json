@@ -4,6 +4,10 @@
   "description": "High-performance C++23 & WebAssembly 2D/3D charting engine for HTML5 Canvas",
   "license": "Apache-2.0",
   "author": "Wanjare <samuelwanjare@protonmail.com>",
+  "homepage": "https://magpiny.github.io/chartplusjs/",
+  "bugs": {
+    "url": "https://github.com/Magpiny/chartplusjs/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Magpiny/chartplusjs.git"
@@ -61,6 +65,7 @@
     "demo:preview": "vite preview --config demo/vite.config.ts",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
     "prepublishOnly": "npm run typecheck && npm run build && npm test"
   },
   "devDependencies": {

@@ -96,6 +96,21 @@ export class ChartplusRuntime implements Disposable {
         return { ...this.abiVersion };
     }
 
+    public getDefaultMargins(): { left: number; right: number; top: number; bottom: number } {
+        return this.withScratch((arena) => {
+            const ptr = arena.alloc(this.layout[LayoutIdx.SIZE_MARGINS]!, 8);
+            this.exports._CpWasmDefaultMargins(ptr);
+            const f64 = this.exports.HEAPF64;
+            const base = ptr >> 3;
+            return {
+                left: f64[base]!,
+                right: f64[base + 1]!,
+                top: f64[base + 2]!,
+                bottom: f64[base + 3]!,
+            };
+        });
+    }
+
     public resolveViewport(vp: Viewport): ResolvedViewport {
         const left =
             typeof vp.margins?.left === "number" && Number.isFinite(vp.margins.left) && vp.margins.left >= 0

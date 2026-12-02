@@ -1,0 +1,242 @@
+/* docs/.vitepress/theme/custom.css */
+/* Brand palette: Navy Blue (#0b1d3a / #091428), Sky Blue (#38bdf8 / #0284c7), Smoke White (#f5f7fa) */
+
+:root {
+    /* Core Brand Tokens */
+    --cp-navy-950: #060f1f;
+    --cp-navy-900: #091428;
+    --cp-navy-800: #0b1d3a;
+    --cp-navy-700: #122b54;
+    --cp-navy-600: #1b3b70;
+    --cp-sky-600: #0284c7;
+    --cp-sky-500: #0ea5e9;
+    --cp-sky-400: #38bdf8;
+    --cp-sky-300: #7dd3fc;
+    --cp-smoke-50: #f9fbfd;
+    --cp-smoke-100: #f5f7fa;
+    --cp-smoke-200: #eaeff5;
+    --cp-smoke-300: #dce4ee;
+
+    /* Light Mode: Smoke White surface + Navy Blue ink + Sky Blue accents */
+    --vp-c-bg: var(--cp-smoke-100);
+    --vp-c-bg-alt: var(--cp-smoke-200);
+    --vp-c-bg-elv: #ffffff;
+    --vp-c-bg-soft: #ffffff;
+
+    --vp-c-text-1: var(--cp-navy-800);
+    --vp-c-text-2: #334e73;
+    --vp-c-text-3: #5b7496;
+
+    --vp-c-border: #cfd9e6;
+    --vp-c-divider: #d8e1ed;
+    --vp-c-gutter: #d8e1ed;
+
+    --vp-c-brand-1: var(--cp-sky-600);
+    --vp-c-brand-2: var(--cp-sky-500);
+    --vp-c-brand-3: var(--cp-navy-800);
+    --vp-c-brand-soft: rgba(56, 189, 248, 0.16);
+
+    /* Primary Button: Navy Blue fill with Smoke White text & Sky Blue hover */
+    --vp-button-brand-border: var(--cp-navy-700);
+    --vp-button-brand-text: var(--cp-smoke-50);
+    --vp-button-brand-bg: var(--cp-navy-800);
+    --vp-button-brand-hover-border: var(--cp-sky-500);
+    --vp-button-brand-hover-text: #ffffff;
+    --vp-button-brand-hover-bg: var(--cp-sky-600);
+    --vp-button-brand-active-bg: var(--cp-navy-900);
+
+    --vp-button-alt-border: #c5d3e6;
+    --vp-button-alt-text: var(--cp-navy-800);
+    --vp-button-alt-bg: #ffffff;
+    --vp-button-alt-hover-border: var(--cp-sky-500);
+    --vp-button-alt-hover-text: var(--cp-sky-600);
+    --vp-button-alt-hover-bg: var(--cp-smoke-50);
+
+    /* Hero Typography & Glow */
+    --vp-home-hero-name-color: transparent;
+    --vp-home-hero-name-background: linear-gradient(
+        135deg,
+        var(--cp-navy-800) 0%,
+        var(--cp-sky-600) 55%,
+        var(--cp-sky-400) 100%
+    );
+    --vp-home-hero-image-background-image: radial-gradient(
+        circle at 50% 50%,
+        rgba(56, 189, 248, 0.34),
+        rgba(11, 29, 58, 0.18) 65%,
+        transparent 80%
+    );
+    --vp-home-hero-image-filter: blur(44px);
+
+    --vp-code-block-bg: #0b182e;
+}
+
+.dark {
+    /* Dark Mode: Deep Navy Blue surface + Smoke White ink + Luminous Sky Blue accents */
+    --vp-c-bg: var(--cp-navy-900);
+    --vp-c-bg-alt: var(--cp-navy-950);
+    --vp-c-bg-elv: var(--cp-navy-800);
+    --vp-c-bg-soft: #0e203d;
+
+    --vp-c-text-1: var(--cp-smoke-100);
+    --vp-c-text-2: #bdd0e6;
+    --vp-c-text-3: #89a4c7;
+
+    --vp-c-border: #1d355c;
+    --vp-c-divider: #172c4d;
+    --vp-c-gutter: #172c4d;
+
+    --vp-c-brand-1: var(--cp-sky-400);
+    --vp-c-brand-2: var(--cp-sky-300);
+    --vp-c-brand-3: var(--cp-sky-500);
+    --vp-c-brand-soft: rgba(56, 189, 248, 0.18);
+
+    --vp-button-brand-border: var(--cp-sky-400);
+    --vp-button-brand-text: var(--cp-navy-950);
+    --vp-button-brand-bg: var(--cp-sky-400);
+    --vp-button-brand-hover-border: var(--cp-sky-300);
+    --vp-button-brand-hover-text: var(--cp-navy-950);
+    --vp-button-brand-hover-bg: var(--cp-sky-300);
+    --vp-button-brand-active-bg: var(--cp-sky-500);
+
+    --vp-button-alt-border: #23406e;
+    --vp-button-alt-text: var(--cp-smoke-100);
+    --vp-button-alt-bg: var(--cp-navy-800);
+    --vp-button-alt-hover-border: var(--cp-sky-400);
+    --vp-button-alt-hover-text: var(--cp-sky-300);
+    --vp-button-alt-hover-bg: var(--cp-navy-700);
+
+    --vp-home-hero-name-background: linear-gradient(
+        135deg,
+        var(--cp-smoke-50) 0%,
+        var(--cp-sky-300) 50%,
+        var(--cp-sky-400) 100%
+    );
+    --vp-home-hero-image-background-image: radial-gradient(
+        circle at 50% 50%,
+        rgba(56, 189, 248, 0.36),
+        rgba(14, 165, 233, 0.14) 65%,
+        transparent 80%
+    );
+
+    --vp-code-block-bg: #060e1c;
+}
+
+/* Force crisp Smoke White code text on Deep Navy code blocks in Light mode too */
+:root:not(.dark) .vp-doc div[class*="language-"] {
+    background-color: #0b192f;
+    border: 1px solid #1b355e;
+}
+
+:root:not(.dark) .vp-doc div[class*="language-"] code {
+    color: var(--cp-smoke-100);
+}
+
+:root:not(.dark) .vp-doc .vp-code-group .tabs {
+    background-color: #081224;
+    border-bottom: 1px solid #1b355e;
+}
+
+:root:not(.dark) .vp-doc .vp-code-group .tabs label {
+    color: #9cb3d1;
+}
+
+:root:not(.dark) .vp-doc .vp-code-group .tabs input:checked + label {
+    color: var(--cp-sky-400);
+}
+
+/* Top Navbar glassmorphism */
+.VPNavBar {
+    backdrop-filter: blur(12px);
+}
+
+/* Hero Logo framing */
+.VPHero .VPImage.image-src {
+    border-radius: 20px;
+    box-shadow:
+        0 20px 48px rgba(6, 15, 31, 0.35),
+        0 0 0 1px rgba(56, 189, 248, 0.28);
+}
+
+/* Feature Cards */
+.VPFeature {
+    border: 1px solid var(--vp-c-border) !important;
+    border-radius: 14px !important;
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease !important;
+}
+
+.VPFeature:hover {
+    transform: translateY(-3px);
+    border-color: var(--vp-c-brand-1) !important;
+    box-shadow: 0 12px 28px rgba(2, 132, 199, 0.14);
+}
+
+/* Showcase Gallery Grid & Chart Cards */
+.cp-showcase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 22px;
+    margin: 28px 0 40px;
+}
+
+.cp-showcase-card {
+    background: var(--vp-c-bg-soft);
+    border: 1px solid var(--vp-c-border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.cp-showcase-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--vp-c-brand-1);
+    box-shadow: 0 14px 32px rgba(2, 132, 199, 0.16);
+}
+
+.cp-showcase-card h3 {
+    margin: 4px 0 0 !important;
+    font-size: 1.05rem !important;
+}
+
+.cp-showcase-card p {
+    margin: 0 !important;
+    font-size: 0.9rem;
+    color: var(--vp-c-text-2);
+    line-height: 1.45;
+}
+
+.cp-showcase-card img,
+.vp-doc img[src*="showcase/"] {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    box-shadow: 0 8px 24px rgba(6, 15, 31, 0.22);
+}
+
+.cp-badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 20px;
+}
+
+.cp-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: var(--vp-c-brand-soft);
+    color: var(--vp-c-brand-1);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+}

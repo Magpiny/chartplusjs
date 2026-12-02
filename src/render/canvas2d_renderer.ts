@@ -12,9 +12,16 @@ import type { ChartplusRuntime } from "../core/runtime.js";
 /** wasm32 C ABI byte offset of `CpDrawCommand::m_payload` (after 4-byte `m_type` + 4-byte pad). */
 const CMD_PAYLOAD_OFFSET = 8;
 
+export type CanvasSurface = HTMLCanvasElement | OffscreenCanvas;
+export type Canvas2DContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+function isHtmlCanvas(canvas: CanvasSurface): canvas is HTMLCanvasElement {
+    return typeof (canvas as Partial<HTMLCanvasElement>).getBoundingClientRect === "function";
+}
+
 /**
- * Zero-GC HTML5 Canvas 2D backend streaming binary `FrameList` draw commands
- * directly out of the WebAssembly linear memory heap.
+ * Zero-GC HTML5 `<canvas>` & Web Worker `OffscreenCanvas` 2D backend streaming
+ * binary `FrameList` draw commands directly out of the WebAssembly linear memory heap.
  */
 export class Canvas2DRenderer {
     public readonly runtime: ChartplusRuntime;
@@ -25,9 +32,21 @@ export class Canvas2DRenderer {
     }
 
     /** Synchronizes backing store pixel dimensions with CSS layout size & DPR. */
-    public syncCanvasSize(canvas: HTMLCanvasElement): { width: number; height: number } {
+    public syncCanvasSize(
+        canvas: CanvasSurface,
+        explicitDpr?: number,
+    ): { width: number; height: number } {
+        const dpr = Math.max(
+            1,
+            explicitDpr ?? (typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1),
+        );
+        if (!isHtmlCanvas(canvas)) {
+            return {
+                width: Math.max(1, Math.floor(canvas.width / dpr)),
+                height: Math.max(1, Math.floor(canvas.height / dpr)),
+            };
+        }
         const rect = canvas.getBoundingClientRect();
-        const dpr = Math.max(1, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
         const cssWidth = Math.max(1, Math.floor(rect.width || canvas.clientWidth || 800));
         const cssHeight = Math.max(1, Math.floor(rect.height || canvas.clientHeight || 450));
 
@@ -40,24 +59,39 @@ export class Canvas2DRenderer {
         return { width: cssWidth, height: cssHeight };
     }
 
-    /** Decodes and executes a compiled `FrameList` onto `canvas`. */
+    /** Decodes and executes a compiled `FrameList` onto an `HTMLCanvasElement` or `OffscreenCanvas`. */
     public renderFrameList(
-        canvas: HTMLCanvasElement,
+        canvas: CanvasSurface,
         frameList: FrameList,
         cssWidth?: number,
         cssHeight?: number,
+        explicitDpr?: number,
     ): void {
-        const ctx = canvas.getContext("2d");
+        const ctx = canvas.getContext("2d") as Canvas2DContext | null;
         if (!ctx) {
-            throw new Error("Failed to acquire 2D rendering context from <canvas>.");
+            throw new Error("Failed to acquire 2D rendering context from canvas surface.");
         }
 
         const measured =
             cssWidth !== undefined && cssHeight !== undefined
                 ? { width: cssWidth, height: cssHeight }
-                : this.syncCanvasSize(canvas);
+                : this.syncCanvasSize(canvas, explicitDpr);
 
-        const dpr = Math.max(1, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
+        const dpr = Math.max(
+            1,
+            explicitDpr ?? (typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1),
+        );
+        this.renderToContext(ctx, frameList, measured.width, measured.height, dpr);
+    }
+
+    /** Decodes and executes a compiled `FrameList` onto any Canvas 2D context (DOM, Worker, or SSR). */
+    public renderToContext(
+        ctx: Canvas2DContext,
+        frameList: FrameList,
+        width: number,
+        height: number,
+        dpr = 1,
+    ): void {
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -80,7 +114,7 @@ export class Canvas2DRenderer {
             switch (type) {
                 case CpDrawCommandType.CLEAR: {
                     ctx.fillStyle = this.readRgba(view, p);
-                    ctx.fillRect(0, 0, measured.width, measured.height);
+                    ctx.fillRect(0, 0, width, height);
                     break;
                 }
 
@@ -251,7 +285,7 @@ export class Canvas2DRenderer {
     }
 
     private traceVertices(
-        ctx: CanvasRenderingContext2D,
+        ctx: Canvas2DContext,
         view: DataView,
         pointArenaPtr: number,
         pointOffset: number,
@@ -277,7 +311,7 @@ export class Canvas2DRenderer {
         }
     }
 
-    private applyFill(ctx: CanvasRenderingContext2D, view: DataView, fillPtr: number): boolean {
+    private applyFill(ctx: Canvas2DContext, view: DataView, fillPtr: number): boolean {
         const alpha = view.getUint8(fillPtr + 3);
         const mode = view.getInt32(fillPtr + 4, true) as CpFillMode;
         if (mode === CpFillMode.NONE || alpha === 0) {
@@ -287,7 +321,7 @@ export class Canvas2DRenderer {
         return true;
     }
 
-    private applyStroke(ctx: CanvasRenderingContext2D, view: DataView, strokePtr: number): boolean {
+    private applyStroke(ctx: Canvas2DContext, view: DataView, strokePtr: number): boolean {
         const alpha = view.getUint8(strokePtr + 3);
         const width = view.getFloat64(strokePtr + 8, true);
         const dash = view.getInt32(strokePtr + 16, true) as CpLineDashStyle;

@@ -6,7 +6,7 @@
   "author": "Wanjare <samuelwanjare@protonmail.com>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/magpiny/chartplusjs.git"
+    "url": "git+https://github.com/Magpiny/chartplusjs.git"
   },
   "keywords": [
     "charts",

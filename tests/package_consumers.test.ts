@@ -324,23 +324,25 @@ boot();
                         name: "deno-consumer",
                         private: true,
                         type: "module",
-                        dependencies: {
-                            chartplusjs: `file:${tarballPath}`,
-                        },
                     },
                     null,
                     2,
                 ),
             );
+            // Deno requires --node-modules-dir=manual when importing local file: npm tarballs
+            runCmd("npm", ["install", "--no-audit", "--no-fund", tarballPath], dir);
             writeFileSync(
                 join(dir, "deno.json"),
-                JSON.stringify({ nodeModulesDir: "auto" }, null, 2),
+                JSON.stringify({ nodeModulesDir: "manual" }, null, 2),
             );
             writeFileSync(join(dir, "main.ts"), DENO_SCRIPT);
 
-            runCmd("deno", ["install"], dir);
             const out = JSON.parse(
-                runCmd("deno", ["run", "--allow-read", "main.ts"], dir).trim(),
+                runCmd(
+                    "deno",
+                    ["run", "--node-modules-dir=manual", "--allow-read", "main.ts"],
+                    dir,
+                ).trim(),
             ) as { ok: boolean; cmds: number };
             expect(out.ok).toBe(true);
             expect(out.cmds).toBeGreaterThan(5);

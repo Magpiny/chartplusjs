@@ -1,170 +1,145 @@
 # chartplusjs
 
 [![npm version](https://img.shields.io/npm/v/chartplusjs?color=0284c7&label=npm)](https://www.npmjs.com/package/chartplusjs)
-[![Docs](https://img.shields.io/badge/docs-magpiny.github.io%2Fchartplusjs-0b1d3a)](https://magpiny.github.io/chartplusjs/)
+[![CI](https://github.com/Magpiny/chartplusjs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Magpiny/chartplusjs/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-68%25%20overall%20%7C%2087%25%20charts-22c55e)](https://github.com/Magpiny/chartplusjs/actions/workflows/ci.yml)
+[![User & Technical Docs](https://img.shields.io/badge/docs-magpiny.github.io%2Fchartplusjs-0b1d3a)](https://magpiny.github.io/chartplusjs/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-38bdf8)](./LICENSE)
 
-High-performance C++23 & WebAssembly 2D/3D charting engine for HTML5 `<canvas>` and `OffscreenCanvas` — built for browsers, Web Workers, Vite, Node.js, Bun, and Deno.
+**Charts that stay silky smooth — whether you are plotting 12 monthly sales numbers or 100,000 live sensor readings.**
 
-📖 **Full Documentation & Contributor Guide:** **[https://magpiny.github.io/chartplusjs/](https://magpiny.github.io/chartplusjs/)**
+Most web charting libraries feel great right up until your product succeeds. Suddenly your users zoom into a year of financial candles, stream real-time telemetry from a device, or try to export a crisp report to PDF — and the browser tab starts to stutter.
 
-## Features
+We built **ChartplusJS** because data visualization on the web shouldn't force you to choose between beauty and speed. Under the hood, a fast WebAssembly engine does all the heavy math while you write clean, friendly TypeScript. There are **zero runtime dependencies**, **28 chart types out of the box**, and one-line **SVG, PNG, and PDF export**.
 
-- **10 chart families (2D & isometric 3D):** `LineChart`, `ScatterChart`, `ColumnChart`, `BarChart`, `ComboChart`, `CandlestickChart`, `PieChart`, `HeatmapChart`, `HistogramChart`, and `LiveTelemetryChart`.
-- **Zero-GC WASM pipeline:** Runtime C ABI layout introspection (`_CpWasmGetLayoutTable`), reusable bump-allocated `ScratchArena`, and zero-copy `FrameList` command streams decoded directly from `HEAPU8` onto HTML5 `<canvas>`.
-- **High-frequency telemetry:** Wait-free C++23 `SpscTelemetryQueue`, bounded `RingBuffer`, LTTB / Min-Max decimation, and single-pass `computeSeriesStats`.
-- **Deterministic resource cleanup:** Every native wrapper implements `.destroy()`, `.dispose()`, and `Symbol.dispose` (`using`).
+### Documentation & Live Playground
 
----
-
-## Chart Showcase & TypeScript Examples
-
-Each chart below has a dedicated, standalone TypeScript usage example in [`demo/charts/`](./demo/charts/) that you can run live in the interactive Vite workbench.
-
-| 1. Line & Area (`LineChart`) | 2. Scatter Cluster (`ScatterChart`) |
-| :---: | :---: |
-| ![Line and Area Chart](./demo/showcase/line_area.png) | ![Scatter Cluster Chart](./demo/showcase/cluster.png) |
-| [`demo/charts/01_line_area.ts`](./demo/charts/01_line_area.ts) | [`demo/charts/02_scatter_cluster.ts`](./demo/charts/02_scatter_cluster.ts) |
-
-| 3. Vertical Column (`ColumnChart`) | 4. Horizontal Bar (`BarChart`) |
-| :---: | :---: |
-| ![Vertical Column Chart](./demo/showcase/column.png) | ![Horizontal Bar Chart](./demo/showcase/bar.png) |
-| [`demo/charts/03_column_graph.ts`](./demo/charts/03_column_graph.ts) | [`demo/charts/04_bar_graph.ts`](./demo/charts/04_bar_graph.ts) |
-
-| 5. Dual-Axis Combo (`ComboChart`) | 6. Financial Candlestick & OHLC (`CandlestickChart`) |
-| :---: | :---: |
-| ![Dual-Axis Combo Chart](./demo/showcase/combo.png) | ![Financial Candlestick Chart](./demo/showcase/candle_stick.png) |
-| [`demo/charts/05_combo_dual_axis.ts`](./demo/charts/05_combo_dual_axis.ts) | [`demo/charts/06_candlestick_ohlc.ts`](./demo/charts/06_candlestick_ohlc.ts) |
-
-| 7. Pie & Annular Doughnut (`PieChart`) | 8. Scientific Matrix Heatmap (`HeatmapChart`) |
-| :---: | :---: |
-| ![Pie and Doughnut Chart](./demo/showcase/pie_chart.png) | ![Matrix Heatmap Chart](./demo/showcase/heat_map.png) |
-| [`demo/charts/07_pie_doughnut.ts`](./demo/charts/07_pie_doughnut.ts) | [`demo/charts/08_heatmap_matrix.ts`](./demo/charts/08_heatmap_matrix.ts) |
-
-| 9. Statistical Histogram (`HistogramChart`) | 10. Live 1,000 Hz Telemetry (`LiveTelemetryChart`) |
-| :---: | :---: |
-| ![Statistical Histogram Chart](./demo/showcase/histogram.png) | ![Live Telemetry Stream Chart](./demo/showcase/live_telemetry.png) |
-| [`demo/charts/09_histogram_dist.ts`](./demo/charts/09_histogram_dist.ts) | [`demo/charts/10_live_telemetry.ts`](./demo/charts/10_live_telemetry.ts) |
+- 📖 **Library Documentation:** **https://magpiny.github.io/chartplusjs/**
+- 🎮 **Interactive Live Playground:** **https://magpiny.github.io/chartplusjs/playground**
+- 🛠️ **Technical API Reference (TypeDoc):** **https://magpiny.github.io/chartplusjs/typedoc/**
 
 ---
 
-## Installation
+## Your First Chart in 30 Seconds
+
+Here is a real chart rendered with ChartplusJS — smooth area fill, crisp axes, hover crosshairs, and automatic resizing:
+
+![Line and Area Chart created with ChartplusJS](https://raw.githubusercontent.com/Magpiny/chartplusjs/main/docs/public/showcase/line_area.png)
+
+### 1. Install `chartplusjs`
 
 ```bash
-# npm
-npm install chartplusjs
-
-# pnpm
 pnpm add chartplusjs
-
-# Bun
-bun add chartplusjs
-
-# Deno
-deno add npm:chartplusjs
+# or: npm install chartplusjs | bun add chartplusjs | deno add npm:chartplusjs
 ```
 
-## Quick Start
-
-```ts
-import {
-    ChartCanvasHost,
-    CpLineSeriesMode,
-    CpRenderDimension,
-    CpThemePreset,
-    LineChart,
-    loadChartplus,
-} from "chartplusjs";
-
-const runtime = await loadChartplus();
-
-const chart = new LineChart(runtime, {
-    title: "Reactor Coolant Pressure",
-    xAxisTitle: "Time (s)",
-    yAxisTitle: "Pressure (bar)",
-    themePreset: CpThemePreset.MIDNIGHT_PRO,
-    projection3d: { dimension: CpRenderDimension.DIM_2D },
-});
-
-chart.addSeries(
-    {
-        name: "Primary Loop",
-        mode: CpLineSeriesMode.AREA_FILLED,
-        showMarkers: false,
-    },
-    new Float64Array([0, 142.1, 1, 143.4, 2, 142.9, 3, 144.2]),
-);
-
-const canvas = document.querySelector<HTMLCanvasElement>("#chart")!;
-const host = new ChartCanvasHost(canvas, chart, {
-    hoverCrosshair: true,
-    onHover: (hit) => {
-        if (hit) {
-            console.log(`Series ${hit.seriesIdx}: (${hit.dataPoint.x}, ${hit.dataPoint.y})`);
-        }
-    },
-});
-```
-
-### Vite & Bundlers (Explicit WASM URL)
+### 2. Create the chart
 
 ```ts
 import wasmUrl from "chartplusjs/wasm?url";
-import { loadChartplus } from "chartplusjs";
+import {
+    ChartCanvasHost,
+    CpLineSeriesMode,
+    CpThemePreset,
+    LineChart,
+    downloadPng,
+    downloadSvg,
+    initChartplus,
+} from "chartplusjs";
 
-const runtime = await loadChartplus({ wasmUrl });
+// 1. Load the engine once
+const runtime = await initChartplus({ wasmUrl });
+
+// 2. Create a Line & Area chart with a clean dark theme
+const chart = new LineChart(runtime, {
+    title: "Weekly Server Response Time",
+    subtitle: "Smooth curves that stay fast at any scale",
+    xAxisTitle: "Day",
+    yAxisTitle: "Latency (ms)",
+    themePreset: CpThemePreset.MIDNIGHT_PRO,
+    showGrid: true,
+    showLegend: true,
+});
+
+// 3. Add your data
+chart.addSeries(
+    {
+        name: "API Gateway",
+        color: "#38bdf8",
+        mode: CpLineSeriesMode.AREA_FILLED,
+        lineWidth: 2.2,
+    },
+    [
+        { x: 1, y: 42 },
+        { x: 2, y: 38 },
+        { x: 3, y: 45 },
+        { x: 4, y: 31 },
+        { x: 5, y: 29 },
+        { x: 6, y: 34 },
+        { x: 7, y: 27 },
+    ],
+);
+
+// 4. Mount onto any <canvas id="chart"> with automatic resizing & hover crosshairs
+const canvas = document.querySelector<HTMLCanvasElement>("#chart")!;
+const host = new ChartCanvasHost(canvas, chart);
+
+// 5. Optional: export to SVG, PNG, or PDF in one line!
+// downloadSvg(chart, { width: 1200, height: 600 }, "latency.svg");
+// downloadPng(chart, { width: 1200, height: 600 }, "latency.png", { scale: 2 });
+```
+
+> **Using Vite?** Add `optimizeDeps: { exclude: ["chartplusjs"] }` to `vite.config.ts` so Vite serves the WebAssembly file cleanly. Full copy-pasteable React + TypeScript + Vite guides live in the [Getting Started Guide](https://magpiny.github.io/chartplusjs/guide/getting-started).
+
+---
+
+## All 28 Charts Included
+
+Every chart shares the same consistent API, themes, and export pipeline:
+
+- **Everyday Essentials:** Line & Area, Scatter Cluster, Vertical Column, Horizontal Bar, Dual-Axis Combo, Pie & Doughnut, Live Streaming Telemetry
+- **Financial & Trading:** Candlestick & OHLC, Heikin-Ashi, Renko Bricks, Kagi Reversal, Volume Profile
+- **Statistics & Science:** Histogram, Matrix Heatmap, Box & Whisker, Violin (KDE), Bubble, Contour Isolines, Error Bars & Confidence Bands, Horizon
+- **Planning, Business & Engineering:** Radar / Spider, Gantt Timeline, Waterfall Bridge, Funnel, Polar, RF Smith Chart, and multi-layer `CompositeChart` overlays
+
+---
+
+## Export Anywhere — SVG, PNG, PDF & Clipboard
+
+Need to drop a chart into a slide deck, download a printable PDF report, or copy a crisp Retina PNG straight to the clipboard? Everything is built right in:
+
+```ts
+import {
+    copyChartToClipboard,
+    downloadPdf,
+    downloadPng,
+    downloadSvg,
+} from "chartplusjs";
+
+const size = { width: 1200, height: 675 };
+
+downloadSvg(chart, size, "report.svg");
+downloadPng(chart, size, "report.png", { scale: 2 });
+downloadPdf(chart, size, "report.pdf");
+await copyChartToClipboard(chart, size, { scale: 2 });
 ```
 
 ---
 
-## Running the Interactive 10-Chart Vite Demo
+## Works Wherever JavaScript Runs
 
-The [`demo/`](./demo/) folder contains a Vite showcase workbench that mounts all 10 TypeScript chart examples (`demo/charts/01_line_area.ts` through `demo/charts/10_live_telemetry.ts`) with live theme switching, 2D/3D projection toggling, hover crosshairs, and legend click toggling.
-
-### 1. Install dependencies
-
-```bash
-npm install
-```
-
-### 2. Start the Vite development server
-
-```bash
-npm run demo:dev
-```
-
-This runs `vite --config demo/vite.config.ts --open` and opens the workbench at `http://localhost:5173`. Use the dropdown in the header to switch between all 10 chart examples, change Material/scientific themes, or toggle 2D/3D projection.
-
-### 3. Build & preview the production Vite bundle
-
-```bash
-npm run demo:build
-npm run demo:preview
-```
-
-`demo:build` outputs a self-contained static bundle (including the hashed `.wasm` binary) to `demo/dist/`, and `demo:preview` serves it locally via Vite.
+- **Browsers & Frameworks:** React, Vue, Svelte, Angular, or plain HTML `<canvas>`
+- **Bundlers:** Vite, Webpack, Next.js, Rollup, esbuild
+- **Off-Main-Thread & Server:** Web Workers (`OffscreenCanvas`), Node.js (ESM & CJS), Bun, and Deno
 
 ---
 
-## Development & Verification
+## Learn More & Contribute
 
-```bash
-# Sync locally compiled WASM artifacts from chartplus core
-npm run sync:wasm -- --local /path/to/chartplus/bindings/js/wasm-dist
-
-# Typecheck library + all 10 demo TypeScript files
-npm run typecheck
-
-# Build ESM, CJS, and .d.ts / .d.cts bundles
-npm run build
-
-# Run ABI integration + npm/pnpm/Bun/Deno/Vite consumer tests
-npm test
-
-# Build VitePress documentation
-npm run docs:build
-```
+- **Step-by-step tutorials & all 28 chart guides:** [https://magpiny.github.io/chartplusjs/](https://magpiny.github.io/chartplusjs/)
+- **Technical API & internals (TypeDoc):** [https://magpiny.github.io/chartplusjs/typedoc/](https://magpiny.github.io/chartplusjs/typedoc/)
+- **Contributing & coding guidelines:** [CONTRIBUTING.md](./CONTRIBUTING.md) · [CODING_GUIDELINES.md](./CODING_GUIDELINES.md)
 
 ## License
 
-Apache-2.0
+Apache-2.0 © [Magpiny](https://github.com/Magpiny)

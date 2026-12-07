@@ -1,6 +1,12 @@
-// src/types/enums.ts
+/**
+ * @file src/types/enums.ts
+ * @description C FFI enum definitions mirroring the Chartplus C++23 engine (`v0.1.8`).
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
+/** Native C FFI status codes returned by every Chartplus operation. */
 export enum CpStatus {
     OK = 0,
     NULL_POINTER = 1,
@@ -18,34 +24,40 @@ export enum CpStatus {
     INTERNAL_ERROR = 13,
 }
 
+/** Overflow behavior for fixed-capacity circular `RingBuffer` instances. */
 export enum CpOverflowPolicy {
     OVERWRITE_OLDEST = 0,
     REJECT_NEW = 1,
 }
 
+/** Stroke dash pattern used by lines, gridlines, and outlines. */
 export enum CpLineDashStyle {
     SOLID = 0,
     DASHED = 1,
     DOTTED = 2,
 }
 
+/** Interior fill mode for draw commands. */
 export enum CpFillMode {
     NONE = 0,
     SOLID = 1,
 }
 
+/** Horizontal text anchor alignment. */
 export enum CpTextAlign {
     LEFT = 0,
     CENTER = 1,
     RIGHT = 2,
 }
 
+/** Vertical text baseline alignment. */
 export enum CpTextBaseline {
     TOP = 0,
     MIDDLE = 1,
     BOTTOM = 2,
 }
 
+/** Opcode discriminator for compiled binary `FrameList` draw commands. */
 export enum CpDrawCommandType {
     CLEAR = 0,
     SET_CLIP = 1,
@@ -59,6 +71,7 @@ export enum CpDrawCommandType {
     DRAW_TEXT = 9,
 }
 
+/** Built-in visual color & typography presets. */
 export enum CpThemePreset {
     MIDNIGHT_PRO = 0,
     CLINICAL_LIGHT = 1,
@@ -66,26 +79,32 @@ export enum CpThemePreset {
     TERMINAL_AMBER = 3,
 }
 
+/** 2D flat vs. isometric 3D oblique extrusion mode. */
 export enum CpRenderDimension {
     DIM_2D = 0,
     DIM_3D = 1,
 }
 
+/** Axis numeric scaling transform. */
 export enum CpScaleType {
     LINEAR = 0,
     LOGARITHMIC = 1,
 }
 
+/** Static auto-fit vs. live sliding-window viewport behavior. */
 export enum CpChartScaleMode {
     STATIC_FIT = 0,
     LIVE_SLIDING = 1,
 }
 
+/** Sliding X-window strategy for live streaming charts. */
 export enum CpLiveWindowMode {
     SLIDING_DURATION = 0,
     SLIDING_SAMPLE_COUNT = 1,
+    PAGED_SWEEP = 2,
 }
 
+/** Runtime chart kernel identifier for all 26 native C++ kernels (28 chart experiences). */
 export enum CpChartType {
     LINE = 0,
     SCATTER = 1,
@@ -96,29 +115,51 @@ export enum CpChartType {
     PIE = 6,
     HEATMAP = 7,
     HISTOGRAM = 8,
+    HEIKIN_ASHI = 9,
+    RENKO = 10,
+    KAGI = 11,
+    VOLUME_PROFILE = 12,
+    BOX_WHISKER = 13,
+    VIOLIN = 14,
+    BUBBLE = 15,
+    CONTOUR = 16,
+    RADAR = 17,
+    GANTT = 18,
+    ERROR_BAR = 19,
+    HORIZON = 20,
+    WATERFALL = 21,
+    POLAR = 22,
+    SMITH = 23,
+    FUNNEL = 24,
+    COMPOSITE = 25,
 }
 
+/** C++23 decimation algorithm applied when series exceed `maxRenderPoints`. */
 export enum CpDecimationAlgorithm {
     NONE = 0,
     LTTB = 1,
     MIN_MAX = 2,
 }
 
+/** Polyline stroke-only vs. translucent baseline-filled area rendering. */
 export enum CpLineSeriesMode {
     LINE_ONLY = 0,
     AREA_FILLED = 1,
 }
 
+/** Side-by-side grouped vs. cumulative stacked bars/columns. */
 export enum CpCategoricalStackMode {
     GROUPED = 0,
     STACKED = 1,
 }
 
+/** Japanese candlestick bodies vs. classic left/right OHLC tick bars. */
 export enum CpCandleStyle {
     CANDLESTICK = 0,
     OHLC_BAR = 1,
 }
 
+/** Perceptual scientific color ramps for heatmaps and contours. */
 export enum CpHeatmapPalette {
     VIRIDIS = 0,
     PLASMA = 1,
@@ -126,6 +167,7 @@ export enum CpHeatmapPalette {
     DIVERGING_COOL_WARM = 3,
 }
 
+/** Statistical bin-width rule for `HistogramChart`. */
 export enum CpHistogramBinRule {
     STURGES = 0,
     SCOTT = 1,
@@ -133,8 +175,72 @@ export enum CpHistogramBinRule {
     FIXED_COUNT = 3,
 }
 
+/** Y-axis normalization mode for `HistogramChart`. */
 export enum CpHistogramNormalization {
     COUNT = 0,
     PROBABILITY = 1,
     DENSITY = 2,
+}
+
+/** Native vector/raster export target format. */
+export enum CpExportFormat {
+    SVG = 0,
+    PDF = 1,
+    PNG = 2,
+}
+
+/** Text serialization strategy for SVG exports. */
+export enum CpSvgTextMode {
+    NATIVE = 0,
+    EMBED_FONT = 1,
+    OUTLINE_PATHS = 2,
+}
+
+/** Page size presets for PDF export. */
+export enum CpPdfPageSize {
+    VIEWPORT = 0,
+    A4 = 1,
+    LETTER = 2,
+    CUSTOM_MM = 3,
+}
+
+/** Page orientation for PDF export. */
+export enum CpPdfOrientation {
+    AUTO = 0,
+    PORTRAIT = 1,
+    LANDSCAPE = 2,
+}
+
+/** Deflate compression level for PNG and PDF streams. */
+export enum CpDeflateLevel {
+    STORE_ONLY = 0,
+    FAST = 1,
+    BALANCED = 2,
+}
+
+/** Fill and isoline rendering mode for `ContourChart`. */
+export enum CpContourRenderMode {
+    FILLED_AND_LINES = 0,
+    FILLED_ONLY = 1,
+    LINES_ONLY = 2,
+}
+
+/** Step semantics for `WaterfallChart` bridges. */
+export enum CpWaterfallStepKind {
+    DELTA = 0,
+    SUBTOTAL = 1,
+    TOTAL = 2,
+}
+
+/** Complex input representation for RF `SmithChart` traces. */
+export enum CpSmithInputMode {
+    NORMALIZED_IMPEDANCE = 0,
+    NORMALIZED_ADMITTANCE = 1,
+    REFLECTION_GAMMA = 2,
+}
+
+/** Target Y-axis for layers added to a `CompositeChart`. */
+export enum CpCompositeYAxis {
+    PRIMARY = 0,
+    SECONDARY = 1,
 }

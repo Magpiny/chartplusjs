@@ -1,44 +1,76 @@
-// tests/abi_layout.test.ts
+/**
+ * @file tests/abi_layout.test.ts
+ * @description Integration test suite verifying the 220-entry wasm32 C ABI layout table,
+ *              all 28 chart classes, `CompositeChart`, telemetry queues, decimation,
+ *              and native C++23 SVG, PNG, and PDF export.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import {
     BarChart,
+    BoxWhiskerChart,
+    BubbleChart,
     CandlestickChart,
     ColumnChart,
     ComboChart,
+    CompositeChart,
+    ContourChart,
     CpCandleStyle,
     CpCategoricalStackMode,
     CpChartType,
+    CpCompositeYAxis,
+    CpContourRenderMode,
     CpHeatmapPalette,
     CpHistogramBinRule,
     CpHistogramNormalization,
     CpLineSeriesMode,
     CpRenderDimension,
+    CpSmithInputMode,
     CpThemePreset,
+    CpWaterfallStepKind,
+    ErrorBarChart,
     FrameList,
+    FunnelChart,
+    GanttChart,
     HeatmapChart,
+    HeikinAshiChart,
     HistogramChart,
+    HorizonChart,
+    KagiChart,
     LayoutIdx,
     LineChart,
     LiveTelemetryChart,
+    PdfDocument,
     PieChart,
+    PolarChart,
+    RadarChart,
+    RenkoChart,
     RingBuffer,
     ScatterChart,
+    SmithChart,
     SpscTelemetryQueue,
+    ViolinChart,
+    VolumeProfileChart,
+    WaterfallChart,
     computeSeriesStats,
     decimateLttb,
     decimateMinMax,
+    exportFrameToPdf,
+    exportFrameToPng,
+    exportFrameToSvg,
     loadChartplus,
 } from "../src/index.js";
 
-describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
+describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.1.8)", () => {
     it("loads both built ESM (dist/index.js) and CJS (dist/index.cjs) bundles", async () => {
         const esm = await import("../dist/index.js");
         expect(typeof esm.loadChartplus).toBe("function");
         using esmRt = await esm.loadChartplus();
-        expect(esmRt.layout.length).toBe(190);
+        expect(esmRt.layout.length).toBe(220);
 
         const require = createRequire(import.meta.url);
         const cjs = require("../dist/index.cjs") as {
@@ -46,7 +78,7 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         };
         expect(typeof cjs.loadChartplus).toBe("function");
         using cjsRt = await cjs.loadChartplus();
-        expect(cjsRt.layout.length).toBe(190);
+        expect(cjsRt.layout.length).toBe(220);
     });
 
     it("verifies C++23 ABI struct layout table matches TypeScript LayoutIdx constants", async () => {
@@ -58,7 +90,7 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         expect(margins).toEqual({ left: 56, right: 20, top: 24, bottom: 40 });
 
         const L = runtime.layout;
-        expect(L.length).toBe(190);
+        expect(L.length).toBe(220);
         expect(L[LayoutIdx.SIZE_PTR]).toBe(4);
         expect(L[LayoutIdx.SIZE_COLOR_RGBA]).toBe(4);
         expect(L[LayoutIdx.SIZE_DATA_POINT_2D]).toBe(16);
@@ -66,12 +98,15 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         expect(L[LayoutIdx.SIZE_CHART_CONFIG]).toBeGreaterThanOrEqual(80);
         expect(L[LayoutIdx.SIZE_DRAW_COMMAND]).toBeGreaterThanOrEqual(64);
         expect(L[LayoutIdx.OFF_CMD_PAYLOAD]).toBe(8);
-        expect(L[LayoutIdx.OFF_BIN_UPPER]).toBe(8);
-        expect(L[LayoutIdx.OFF_BIN_COUNT]).toBe(16);
-        expect(L[LayoutIdx.OFF_BIN_NORM_VAL]).toBe(24);
+        expect(L[LayoutIdx.SIZE_EXPORT_OPTIONS]).toBeGreaterThanOrEqual(64);
+        expect(L[LayoutIdx.SIZE_OHLC_VOLUME_SAMPLE]).toBe(40);
+        expect(L[LayoutIdx.SIZE_BUBBLE_POINT]).toBe(24);
+        expect(L[LayoutIdx.SIZE_ERROR_BAR_POINT]).toBe(48);
+        expect(L[LayoutIdx.SIZE_POLAR_POINT]).toBe(16);
+        expect(L[LayoutIdx.SIZE_SMITH_POINT]).toBe(16);
     });
 
-    it("renders a multi-series LineChart with string & enum configs, hover overlay, legend, and hit-testing", async () => {
+    it("renders a multi-series LineChart with hover overlay, bounds, legend, hit-testing, and SVG/PNG/PDF export", async () => {
         using runtime = await loadChartplus();
         using chart = new LineChart(runtime, {
             title: "Telemetry Voltage",
@@ -98,6 +133,12 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
 
         chart.pushLiveSample(idx, 4, 12.8);
         chart.pushLiveSamples(idx, new Float64Array([5, 12.7, 6, 12.9]));
+
+        const bounds = chart.getPrimaryDataBounds();
+        expect(bounds).not.toBeNull();
+        expect(bounds!.minX).toBe(0);
+        expect(bounds!.maxX).toBe(6);
+
         chart.setHoverOverlay({
             active: true,
             cursorPos: { x: 240, y: 180 },
@@ -110,6 +151,26 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         expect(buf.commandCount).toBeGreaterThan(10);
         expect(buf.pointCount).toBeGreaterThan(0);
         expect(buf.textByteLength).toBeGreaterThan(0);
+
+        // SVG, PNG, PDF & multi-page PdfDocument exports
+        const svg = exportFrameToSvg(frame, { title: "Voltage Report", deterministic: true });
+        expect(svg).toContain("<svg");
+        expect(svg).toContain("</svg>");
+
+        const png = exportFrameToPng(frame, { scale: 1 });
+        expect(png.byteLength).toBeGreaterThan(128);
+        // PNG magic signature: 89 50 4E 47
+        expect(Array.from(png.subarray(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+
+        const pdf = exportFrameToPdf(frame, { title: "Voltage Report", author: "Magpiny" });
+        const pdfHeader = new TextDecoder().decode(pdf.subarray(0, 5));
+        expect(pdfHeader).toBe("%PDF-");
+
+        using doc = new PdfDocument(runtime, { title: "Multi-Page Report" });
+        doc.addFrame(frame).addFrame(frame);
+        const multiPdf = doc.finalize();
+        expect(new TextDecoder().decode(multiPdf.subarray(0, 5))).toBe("%PDF-");
+        expect(multiPdf.byteLength).toBeGreaterThan(pdf.byteLength);
 
         const legend = chart.computeLegendItems({ width: 800, height: 450 });
         expect(legend).toHaveLength(1);
@@ -136,12 +197,10 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
             payload[i * 2] = i * 0.1;
             payload[i * 2 + 1] = Math.sin(i * 0.1);
         }
-        const pushed = queue.pushBatch(payload);
-        expect(pushed).toBe(100);
+        expect(queue.pushBatch(payload)).toBe(100);
         expect(queue.availableToRead).toBe(100);
 
-        const drained = chart.drainTelemetryQueue(sIdx, queue, 256);
-        expect(drained).toBe(100);
+        expect(chart.drainTelemetryQueue(sIdx, queue, 256)).toBe(100);
         expect(queue.availableToRead).toBe(0);
 
         using frame = new FrameList(runtime);
@@ -161,11 +220,10 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         expect(live.buildFrame({ width: 640, height: 360 }).getBufferView().commandCount).toBeGreaterThan(5);
     });
 
-    it("validates Scatter, Column, Bar, Combo, Pie, Candlestick, Heatmap, Histogram, and Decimation", async () => {
+    it("validates Core 10 charts (Scatter, Column, Bar, Combo, Pie, Candlestick, Heatmap, Histogram) & Decimation", async () => {
         using runtime = await loadChartplus();
         const vp = { width: 800, height: 450 };
 
-        // Scatter
         using scatter = new ScatterChart(runtime, { theme: "nordic-slate", dimension: "3d" });
         scatter.addSeries({ name: "Cloud", pointRadius: 4.5, decimation: "none" }, [
             { x: 1, y: 2 },
@@ -174,7 +232,6 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         ]);
         expect(scatter.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
 
-        // Column & Bar
         using col = new ColumnChart(runtime, { title: "Quarterly" }, { stackMode: "grouped" });
         col.setCategories(["Q1", "Q2", "Q3"]).addSeries({ name: "East", values: [10, 20, 30] });
         expect(col.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
@@ -183,14 +240,12 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         bar.setCategories(["LTTB", "SPSC"]).addSeries({ name: "Core", values: [42, 68] });
         expect(bar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
 
-        // Combo
         using combo = new ComboChart(runtime, { hasSecondaryYAxis: true });
         combo.setCategories(["Jan", "Feb"]);
         combo.addColumnSeries({ name: "Vol", values: [120, 145] });
         combo.addLineSeries({ name: "Yield", useSecondaryYAxis: true, values: [3.2, 3.8] });
         expect(combo.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
 
-        // Pie
         using pie = new PieChart(runtime, { dimension: "3d" }, { innerRadiusRatio: 0.45 });
         pie.setSlices([
             { label: "Equities", value: 60, exploded: true },
@@ -198,7 +253,6 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         ]);
         expect(pie.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(3);
 
-        // Candlestick
         using candle = new CandlestickChart(
             runtime,
             { dimension: CpRenderDimension.DIM_3D },
@@ -211,7 +265,6 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         candle.updateLastSample({ open: 105, high: 115, low: 103, close: 114, label: "D2" });
         expect(candle.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
 
-        // Heatmap
         const cLow = HeatmapChart.samplePalette(runtime, CpHeatmapPalette.VIRIDIS, 0.0);
         const cHigh = HeatmapChart.samplePalette(runtime, CpHeatmapPalette.VIRIDIS, 1.0);
         expect(cLow.a).toBe(255);
@@ -225,7 +278,6 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
             .setCellValue(0, 1, 2.5);
         expect(heatmap.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(4);
 
-        // Histogram
         using hist = new HistogramChart(
             runtime,
             {},
@@ -242,7 +294,6 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         expect(totalProb).toBeCloseTo(1.0, 6);
         expect(hist.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
 
-        // Decimation & Summary Stats
         const dense = new Float64Array(400);
         for (let i = 0; i < 200; ++i) {
             dense[i * 2] = i;
@@ -253,5 +304,166 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration", () => {
         const stats = computeSeriesStats(runtime, dense);
         expect(stats.count).toBe(200);
         expect(stats.maxY).toBeGreaterThan(stats.minY);
+    });
+
+    it("validates all 17 extended charts and CompositeChart in v0.1.8", async () => {
+        using runtime = await loadChartplus();
+        const vp = { width: 800, height: 450 };
+
+        // Financial Extended: Heikin-Ashi, Renko, Kagi, Volume Profile
+        using heikin = new HeikinAshiChart(runtime, { title: "Heikin-Ashi" });
+        heikin.setSamples([
+            { open: 100, high: 105, low: 98, close: 104, label: "D1" },
+            { open: 104, high: 109, low: 102, close: 108, label: "D2" },
+            { open: 108, high: 112, low: 106, close: 111, label: "D3" },
+        ]);
+        expect(heikin.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using renko = new RenkoChart(runtime, { title: "Renko" }, 2.0);
+        renko.setPrices([100, 102.5, 105, 107.2, 104.5, 101.8, 106.4]);
+        expect(renko.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using kagi = new KagiChart(runtime, { title: "Kagi" }, true, 2.5);
+        kagi.setPrices([100, 104, 108, 103, 101, 107, 112]);
+        expect(kagi.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using volProf = new VolumeProfileChart(runtime, { title: "Volume Profile" }, 12, 0.7);
+        volProf.setBars([
+            { open: 100, high: 105, low: 99, close: 104, volume: 1200 },
+            { open: 104, high: 108, low: 102, close: 106, volume: 1850 },
+            { open: 106, high: 109, low: 103, close: 105, volume: 950 },
+        ]);
+        expect(volProf.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        // Statistical & Scientific: BoxWhisker, Violin, Bubble, Contour, ErrorBar, Horizon
+        using box = new BoxWhiskerChart(runtime, { title: "Box" }, true, true);
+        box.addGroup("Control", [10, 12, 14, 15, 18, 21, 35], "#38bdf8");
+        box.addGroup("Variant", [14, 16, 19, 20, 22, 24, 26], "#22c55e");
+        expect(box.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using violin = new ViolinChart(runtime, { title: "Violin" }, true);
+        violin.addGroup("A", [10, 11, 12, 14, 15, 15, 16, 18, 22], "#38bdf8");
+        violin.addGroup("B", [15, 17, 18, 19, 20, 21, 22, 25, 27], "#a855f7");
+        expect(violin.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using bubble = new BubbleChart(runtime, { title: "Bubble" }, 5, 28);
+        bubble.addSeries("Clusters", [
+            { x: 1, y: 10, size: 20 },
+            { x: 3, y: 22, size: 65 },
+            { x: 5, y: 15, size: 40 },
+        ], "#38bdf8");
+        expect(bubble.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using contour = new ContourChart(runtime, { title: "Contour" }, 8, CpContourRenderMode.FILLED_AND_LINES);
+        const grid = new Float64Array(16);
+        for (let r = 0; r < 4; ++r) {
+            for (let c = 0; c < 4; ++c) {
+                grid[r * 4 + c] = Math.sin(r) + Math.cos(c);
+            }
+        }
+        contour.setUniformGrid(4, 4, 0, 3, 0, 3, grid);
+        expect(contour.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using errBar = new ErrorBarChart(runtime, { title: "ErrorBar" });
+        errBar.addSeries(
+            "Trial 1",
+            [
+                { x: 1, y: 10, yErrLow: 1.2, yErrHigh: 1.5 },
+                { x: 2, y: 14, yErrLow: 1.0, yErrHigh: 1.1 },
+                { x: 3, y: 19, yErrLow: 1.8, yErrHigh: 1.4 },
+            ],
+            { connectLine: true, showConfidenceBand: true, color: "#38bdf8" },
+        );
+        expect(errBar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using horizon = new HorizonChart(runtime, { title: "Horizon" }, 3, 0);
+        horizon.addSeries("CPU 0", [
+            { x: 0, y: 0.4 },
+            { x: 1, y: 1.8 },
+            { x: 2, y: -0.9 },
+            { x: 3, y: 2.3 },
+        ]);
+        expect(horizon.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        // Specialized & Engineering: Radar, Gantt, Waterfall, Polar, Smith, Funnel
+        using radar = new RadarChart(runtime, { title: "Radar" }, false, 5);
+        radar.setAxes([
+            { label: "Speed", minValue: 0, maxValue: 100 },
+            { label: "Memory", minValue: 0, maxValue: 100 },
+            { label: "DX", minValue: 0, maxValue: 100 },
+            { label: "Export", minValue: 0, maxValue: 100 },
+        ]);
+        radar.addSeries("ChartplusJS", [98, 95, 92, 96], { fillArea: true, color: "#38bdf8" });
+        expect(radar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using gantt = new GanttChart(runtime, { title: "Gantt" }, true);
+        gantt.addTask({ label: "WASM Sync", group: "Core", start: 0, end: 3, progress: 1.0 });
+        gantt.addTask({ label: "Release", group: "Core", start: 4, end: 4, isMilestone: true });
+        expect(gantt.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using waterfall = new WaterfallChart(runtime, { title: "Waterfall" }, true);
+        waterfall
+            .addStep({ label: "Start", value: 100, kind: CpWaterfallStepKind.TOTAL })
+            .addStep({ label: "Sales", value: 45, kind: CpWaterfallStepKind.DELTA })
+            .addStep({ label: "Costs", value: -20, kind: CpWaterfallStepKind.DELTA })
+            .addStep({ label: "Net", value: 125, kind: CpWaterfallStepKind.TOTAL });
+        expect(waterfall.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using polar = new PolarChart(runtime, { title: "Polar" }, false, false);
+        polar.addSeries(
+            "Antenna",
+            [
+                { angle: 0, radius: 10 },
+                { angle: 90, radius: 7 },
+                { angle: 180, radius: 4 },
+                { angle: 270, radius: 8 },
+            ],
+            { closeLoop: true, fillArea: true, color: "#38bdf8" },
+        );
+        expect(polar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using smith = new SmithChart(runtime, { title: "Smith" });
+        smith.addTrace(
+            "S11",
+            [
+                { realPart: 0.5, imagPart: 0.2 },
+                { realPart: 1.0, imagPart: 0.0 },
+                { realPart: 1.5, imagPart: -0.4 },
+            ],
+            { inputMode: CpSmithInputMode.NORMALIZED_IMPEDANCE, showMarkers: true, color: "#38bdf8" },
+        );
+        expect(smith.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        using funnel = new FunnelChart(runtime, { title: "Funnel" }, false);
+        funnel
+            .addStage({ label: "Visitors", value: 10000 })
+            .addStage({ label: "Signups", value: 3200 })
+            .addStage({ label: "Customers", value: 840 });
+        expect(funnel.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+
+        // Multi-Layer CompositeChart
+        using baseLine = new LineChart(runtime);
+        baseLine.addSeries({ name: "Primary" }, [
+            { x: 0, y: 10 },
+            { x: 1, y: 20 },
+            { x: 2, y: 18 },
+        ]);
+        using overlayLine = new LineChart(runtime);
+        overlayLine.addSeries({ name: "Secondary" }, [
+            { x: 0, y: 100 },
+            { x: 1, y: 140 },
+            { x: 2, y: 120 },
+        ]);
+        using composite = new CompositeChart(runtime, {
+            title: "Composite Overlay",
+            hasSecondaryYAxis: true,
+        });
+        const l0 = composite.addLayer(baseLine, CpCompositeYAxis.PRIMARY);
+        const l1 = composite.addLayer(overlayLine, CpCompositeYAxis.SECONDARY);
+        expect(l0).toBe(0);
+        expect(l1).toBe(1);
+        expect(composite.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(10);
+        composite.setLayerVisible(l1, false);
+        expect(composite.exportSvg(vp)).toContain("<svg");
     });
 });

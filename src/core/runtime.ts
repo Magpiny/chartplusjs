@@ -1,4 +1,10 @@
-// src/core/runtime.ts
+/**
+ * @file src/core/runtime.ts
+ * @description WebAssembly runtime lifecycle, ABI layout introspection, color helpers,
+ *              and C ABI marshaling for `ChartConfig` and `ExportOptions`.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import {
@@ -25,29 +31,48 @@ import type {
     ResolvedViewport,
     Viewport,
 } from "../types/common.js";
+import type { ExportOptions } from "../types/export.js";
 import { importDefaultWasmFactory, tryLoadDenoWasmBinary } from "../wasm_module.js";
 import { ChartplusError, checkCpStatus } from "./error.js";
+import { registerNativeFinalizer, unregisterNativeFinalizer } from "./finalizer.js";
 
+/**
+ * Options for customizing how `chartplus_wasm.wasm` is fetched or instantiated.
+ */
 export interface LoadChartplusOptions {
     /** Raw `.wasm` bytes (bypasses `fetch` / filesystem loading). */
-    wasmBinary?: Uint8Array;
+    readonly wasmBinary?: Uint8Array;
     /** Explicit URL or path to `chartplus_wasm.wasm` (useful with Vite `?url` or custom CDNs). */
-    wasmUrl?: string;
+    readonly wasmUrl?: string;
     /** Custom Emscripten `locateFile` hook. */
-    locateFile?: (path: string, prefix: string) => string;
+    readonly locateFile?: (path: string, prefix: string) => string;
     /** Custom Emscripten `instantiateWasm` hook (useful for strict CSP or precompiled `WebAssembly.Module`). */
-    instantiateWasm?: (
+    readonly instantiateWasm?: (
         imports: WebAssembly.Imports,
         receiveInstance: (instance: WebAssembly.Instance, module?: WebAssembly.Module) => void,
     ) => Record<string, unknown> | void;
     /** Optional pre-imported Emscripten module factory override. */
-    factory?: EmscriptenModuleFactory;
+    readonly factory?: EmscriptenModuleFactory;
 }
 
+/**
+ * Constructs a clamped 8-bit `ColorRgba` color object.
+ *
+ * @param r - Red channel (`0–255`).
+ * @param g - Green channel (`0–255`).
+ * @param b - Blue channel (`0–255`).
+ * @param a - Alpha channel (`0–255`, default `255`).
+ */
 export function rgba(r: number, g: number, b: number, a = 255): Required<ColorRgba> {
     return { r: r & 0xff, g: g & 0xff, b: b & 0xff, a: a & 0xff };
 }
 
+/**
+ * Parses a `#RGB`, `#RGBA`, `#RRGGBB`, or `#RRGGBBAA` hex string into a `ColorRgba`.
+ *
+ * @param hex - Hex color string (leading `#` optional).
+ * @param alpha - Default alpha channel (`0–255`) when not encoded in `hex`.
+ */
 export function hexToRgba(hex: string, alpha = 255): Required<ColorRgba> {
     const clean = hex.trim().replace(/^#/, "");
     if (clean.length === 3 || clean.length === 4) {
@@ -64,6 +89,59 @@ export function hexToRgba(hex: string, alpha = 255): Required<ColorRgba> {
     return rgba(r, g, b, a);
 }
 
+/**
+ * Packs a `ColorInput` (`ColorRgba` or CSS hex string) into a little-endian `uint32`
+ * (`R | G<<8 | B<<16 | A<<24`) for compact WASM FFI parameters.
+ */
+export function packRgba(color?: ColorInput): number {
+    if (color === undefined) {
+        return 0;
+    }
+    const c = typeof color === "string" ? hexToRgba(color) : color;
+    const r = c.r & 0xff;
+    const g = c.g & 0xff;
+    const b = c.b & 0xff;
+    const a = (c.a ?? 255) & 0xff;
+    return (r | (g << 8) | (b << 16) | (a << 24)) >>> 0;
+}
+
+/**
+ * Sanitizes a user-supplied `Viewport` so dimensions and margins are always finite,
+ * non-negative, and leave at least 16×16 px of drawable plot area.
+ */
+export function resolveSafeViewport(vp: Viewport): ResolvedViewport {
+    const left =
+        typeof vp.margins?.left === "number" && Number.isFinite(vp.margins.left) && vp.margins.left >= 0
+            ? vp.margins.left
+            : 56;
+    const right =
+        typeof vp.margins?.right === "number" && Number.isFinite(vp.margins.right) && vp.margins.right >= 0
+            ? vp.margins.right
+            : 20;
+    const top =
+        typeof vp.margins?.top === "number" && Number.isFinite(vp.margins.top) && vp.margins.top >= 0
+            ? vp.margins.top
+            : 24;
+    const bottom =
+        typeof vp.margins?.bottom === "number" && Number.isFinite(vp.margins.bottom) && vp.margins.bottom >= 0
+            ? vp.margins.bottom
+            : 40;
+    const rawW = vp.width ?? vp.totalWidth ?? 800;
+    const rawH = vp.height ?? vp.totalHeight ?? 450;
+    return {
+        width: Math.max(left + right + 16, Number.isFinite(rawW) && rawW > 0 ? rawW : 800),
+        height: Math.max(top + bottom + 16, Number.isFinite(rawH) && rawH > 0 ? rawH : 450),
+        left,
+        right,
+        top,
+        bottom,
+    };
+}
+
+/**
+ * Active instance of the Chartplus C++23 WebAssembly engine, owning the introspected
+ * ABI layout table and reusable auto-shrinking `ScratchArena`.
+ */
 export class ChartplusRuntime implements Disposable {
     public readonly exports: ChartplusWasmExports;
     public readonly layout: StructLayoutTable;
@@ -71,14 +149,20 @@ export class ChartplusRuntime implements Disposable {
     public readonly versionString: string;
     private readonly arena: ScratchArena;
 
+    /** Creates a runtime wrapper around instantiated Emscripten WASM exports. */
     public constructor(exports: ChartplusWasmExports) {
         this.exports = exports;
         this.arena = new ScratchArena(exports);
         this.layout = this.readAbiLayout();
         this.abiVersion = this.readAbiVersion();
         this.versionString = `${this.abiVersion.major}.${this.abiVersion.minor}.${this.abiVersion.patch}`;
+        const capturedArena = this.arena;
+        registerNativeFinalizer(this, () => {
+            capturedArena.dispose();
+        });
     }
 
+    /** Executes `fn` inside a nested-safe scratch allocation scope and unwinds automatically. */
     public withScratch<T>(fn: (arena: ScratchArena) => T): T {
         const saved = this.arena.saveOffset();
         try {
@@ -88,14 +172,17 @@ export class ChartplusRuntime implements Disposable {
         }
     }
 
+    /** Validates a native `CpStatus` code and throws a descriptive `ChartplusError` on failure. */
     public checkStatus(status: number, operation: string): void {
         checkCpStatus(this.exports, status, operation);
     }
 
+    /** Returns a copy of the compiled WASM binary's semantic & struct ABI version. */
     public getAbiVersion(): AbiVersion {
         return { ...this.abiVersion };
     }
 
+    /** Queries the C++ engine's default viewport margins in CSS pixels. */
     public getDefaultMargins(): { left: number; right: number; top: number; bottom: number } {
         return this.withScratch((arena) => {
             const ptr = arena.alloc(this.layout[LayoutIdx.SIZE_MARGINS]!, 8);
@@ -111,35 +198,12 @@ export class ChartplusRuntime implements Disposable {
         });
     }
 
+    /** Resolves and clamps a user-supplied `Viewport` into a safe `ResolvedViewport`. */
     public resolveViewport(vp: Viewport): ResolvedViewport {
-        const left =
-            typeof vp.margins?.left === "number" && Number.isFinite(vp.margins.left) && vp.margins.left >= 0
-                ? vp.margins.left
-                : 56;
-        const right =
-            typeof vp.margins?.right === "number" && Number.isFinite(vp.margins.right) && vp.margins.right >= 0
-                ? vp.margins.right
-                : 20;
-        const top =
-            typeof vp.margins?.top === "number" && Number.isFinite(vp.margins.top) && vp.margins.top >= 0
-                ? vp.margins.top
-                : 24;
-        const bottom =
-            typeof vp.margins?.bottom === "number" && Number.isFinite(vp.margins.bottom) && vp.margins.bottom >= 0
-                ? vp.margins.bottom
-                : 40;
-        const rawW = vp.width ?? vp.totalWidth ?? 800;
-        const rawH = vp.height ?? vp.totalHeight ?? 450;
-        return {
-            width: Math.max(left + right + 16, Number.isFinite(rawW) && rawW > 0 ? rawW : 800),
-            height: Math.max(top + bottom + 16, Number.isFinite(rawH) && rawH > 0 ? rawH : 450),
-            left,
-            right,
-            top,
-            bottom,
-        };
+        return resolveSafeViewport(vp);
     }
 
+    /** Writes a `ColorInput` into 4 consecutive bytes (`R, G, B, A`) in WASM linear memory. */
     public writeRgba(ptr: number, color: ColorInput): void {
         const c = typeof color === "string" ? hexToRgba(color) : color;
         const u8 = this.exports.HEAPU8;
@@ -149,6 +213,7 @@ export class ChartplusRuntime implements Disposable {
         u8[ptr + 3] = (c.a ?? 255) & 0xff;
     }
 
+    /** Marshals a `ChartConfig` into a scratch-allocated `CpChartConfig` struct. */
     public writeChartConfig(arena: ScratchArena, config?: ChartConfig): number {
         const L = this.layout;
         const ptr = arena.zero(L[LayoutIdx.SIZE_CHART_CONFIG]!, 8);
@@ -160,7 +225,7 @@ export class ChartplusRuntime implements Disposable {
         const xTitle = config.xAxisTitle ?? config.xLabel;
         const yTitle = config.yAxisTitle ?? config.yLabel;
 
-        // Allocate UTF-8 strings before caching TypedArray views (alloc can grow WASM memory).
+        // Allocate UTF-8 strings BEFORE grabbing HEAP views so memory.grow cannot detach them.
         const titlePtr = config.title !== undefined ? arena.writeUtf8(config.title) : null;
         const subtitlePtr = config.subtitle !== undefined ? arena.writeUtf8(config.subtitle) : null;
         const xTitlePtr = xTitle !== undefined ? arena.writeUtf8(xTitle) : null;
@@ -200,8 +265,8 @@ export class ChartplusRuntime implements Disposable {
                 typeof rawScale === "number"
                     ? rawScale
                     : rawScale === "live-sliding" || rawScale === "live"
-                        ? CpChartScaleMode.LIVE_SLIDING
-                        : CpChartScaleMode.STATIC_FIT;
+                      ? CpChartScaleMode.LIVE_SLIDING
+                      : CpChartScaleMode.STATIC_FIT;
         }
 
         const rawTheme = config.themePreset ?? config.theme;
@@ -210,12 +275,12 @@ export class ChartplusRuntime implements Disposable {
                 typeof rawTheme === "number"
                     ? rawTheme
                     : rawTheme === "clinical-light"
-                        ? CpThemePreset.CLINICAL_LIGHT
-                        : rawTheme === "nordic-slate"
-                            ? CpThemePreset.NORDIC_SLATE
-                            : rawTheme === "terminal-amber"
-                                ? CpThemePreset.TERMINAL_AMBER
-                                : CpThemePreset.MIDNIGHT_PRO;
+                      ? CpThemePreset.CLINICAL_LIGHT
+                      : rawTheme === "nordic-slate"
+                        ? CpThemePreset.NORDIC_SLATE
+                        : rawTheme === "terminal-amber"
+                          ? CpThemePreset.TERMINAL_AMBER
+                          : CpThemePreset.MIDNIGHT_PRO;
         }
 
         const live: LiveStreamConfig | undefined = config.liveStreamConfig ?? config.liveStream;
@@ -226,7 +291,9 @@ export class ChartplusRuntime implements Disposable {
                     typeof live.windowMode === "number"
                         ? live.windowMode
                         : live.windowMode === "sliding-sample-count" || live.windowMode === "samples"
-                            ? CpLiveWindowMode.SLIDING_SAMPLE_COUNT
+                          ? CpLiveWindowMode.SLIDING_SAMPLE_COUNT
+                          : live.windowMode === "paged-sweep" || live.windowMode === "paged"
+                            ? CpLiveWindowMode.PAGED_SWEEP
                             : CpLiveWindowMode.SLIDING_DURATION;
             }
             if (live.windowDuration !== undefined) {
@@ -247,6 +314,12 @@ export class ChartplusRuntime implements Disposable {
             if (live.minLabelFontPt !== undefined) {
                 f64[(base + L[LayoutIdx.OFF_LIVE_MIN_FONT]!) >> 3] = live.minLabelFontPt;
             }
+            if (
+                live.pageAdvanceRatio !== undefined &&
+                L.length > (LayoutIdx.OFF_LIVE_PAGE_ADVANCE as number)
+            ) {
+                f64[(base + L[LayoutIdx.OFF_LIVE_PAGE_ADVANCE]!) >> 3] = live.pageAdvanceRatio;
+            }
         }
 
         const proj: Extrusion3DConfig | undefined = config.projection3d;
@@ -258,8 +331,8 @@ export class ChartplusRuntime implements Disposable {
                     typeof dim === "number"
                         ? dim
                         : dim === "3d"
-                            ? CpRenderDimension.DIM_3D
-                            : CpRenderDimension.DIM_2D;
+                          ? CpRenderDimension.DIM_3D
+                          : CpRenderDimension.DIM_2D;
             }
             if (proj?.depthPixels !== undefined) {
                 f64[(base + L[LayoutIdx.OFF_3D_DEPTH]!) >> 3] = proj.depthPixels;
@@ -285,14 +358,104 @@ export class ChartplusRuntime implements Disposable {
         return ptr;
     }
 
+    /** Marshals `ExportOptions` into a scratch-allocated `CpExportOptions` struct. */
+    public writeExportOptions(arena: ScratchArena, options?: ExportOptions): number {
+        const L = this.layout;
+        const optPtr = arena.zero(L[LayoutIdx.SIZE_EXPORT_OPTIONS]!, 8);
+        this.exports._CpWasmDefaultExportOptions(optPtr);
+        if (!options) {
+            return optPtr;
+        }
+
+        // Allocate strings BEFORE grabbing HEAP views so memory.grow cannot detach them.
+        const fontFamilyPtr =
+            options.fontFamily !== undefined ? arena.writeUtf8(options.fontFamily) : -1;
+        const titlePtr = options.title !== undefined ? arena.writeUtf8(options.title) : -1;
+        const descPtr =
+            options.description !== undefined ? arena.writeUtf8(options.description) : -1;
+        const authorPtr = options.author !== undefined ? arena.writeUtf8(options.author) : -1;
+
+        const u8 = this.exports.HEAPU8;
+        const i32 = this.exports.HEAP32;
+        const u32 = this.exports.HEAPU32;
+        const f64 = this.exports.HEAPF64;
+
+        if (options.scale !== undefined) {
+            f64[(optPtr + L[LayoutIdx.OFF_EXP_SCALE]!) >> 3] = options.scale;
+        }
+        if (options.dpi !== undefined) {
+            f64[(optPtr + L[LayoutIdx.OFF_EXP_DPI]!) >> 3] = options.dpi;
+        }
+        if (options.transparentBackground !== undefined) {
+            u8[optPtr + L[LayoutIdx.OFF_EXP_TRANSPARENT]!] = options.transparentBackground ? 1 : 0;
+        }
+        if (options.deterministic !== undefined) {
+            u8[optPtr + L[LayoutIdx.OFF_EXP_DETERMINISTIC]!] = options.deterministic ? 1 : 0;
+        }
+        if (options.compressPdf !== undefined) {
+            u8[optPtr + L[LayoutIdx.OFF_EXP_COMPRESS_PDF]!] = options.compressPdf ? 1 : 0;
+        }
+        if (options.svgResponsive !== undefined) {
+            u8[optPtr + L[LayoutIdx.OFF_EXP_SVG_RESPONSIVE]!] = options.svgResponsive ? 1 : 0;
+        }
+        if (options.linearAlphaBlend !== undefined) {
+            u8[optPtr + L[LayoutIdx.OFF_EXP_LINEAR_ALPHA]!] = options.linearAlphaBlend ? 1 : 0;
+        }
+        if (options.floatPrecision !== undefined) {
+            u8[optPtr + L[LayoutIdx.OFF_EXP_PRECISION]!] = options.floatPrecision & 0xff;
+        }
+        if (options.compression !== undefined) {
+            i32[(optPtr + L[LayoutIdx.OFF_EXP_COMPRESSION]!) >> 2] = options.compression;
+        }
+        if (options.svgTextMode !== undefined) {
+            i32[(optPtr + L[LayoutIdx.OFF_EXP_SVG_TEXT_MODE]!) >> 2] = options.svgTextMode;
+        }
+        if (options.pdfPageSize !== undefined) {
+            i32[(optPtr + L[LayoutIdx.OFF_EXP_PDF_PAGE_SIZE]!) >> 2] = options.pdfPageSize;
+        }
+        if (options.pdfOrientation !== undefined) {
+            i32[(optPtr + L[LayoutIdx.OFF_EXP_PDF_ORIENT]!) >> 2] = options.pdfOrientation;
+        }
+        if (options.pdfMarginMm !== undefined) {
+            f64[(optPtr + L[LayoutIdx.OFF_EXP_PDF_MARGIN_MM]!) >> 3] = options.pdfMarginMm;
+        }
+        if (options.pdfCustomWidthMm !== undefined) {
+            f64[(optPtr + L[LayoutIdx.OFF_EXP_PDF_CUSTOM_W]!) >> 3] = options.pdfCustomWidthMm;
+        }
+        if (options.pdfCustomHeightMm !== undefined) {
+            f64[(optPtr + L[LayoutIdx.OFF_EXP_PDF_CUSTOM_H]!) >> 3] = options.pdfCustomHeightMm;
+        }
+        if (options.maxPixelDim !== undefined) {
+            u32[(optPtr + L[LayoutIdx.OFF_EXP_MAX_PIXEL_DIM]!) >> 2] = options.maxPixelDim;
+        }
+        if (options.maxOutputBytes !== undefined) {
+            u32[(optPtr + L[LayoutIdx.OFF_EXP_MAX_OUTPUT_BYTES]!) >> 2] = options.maxOutputBytes;
+        }
+        if (options.fontHandle !== undefined) {
+            u32[(optPtr + L[LayoutIdx.OFF_EXP_FONT]!) >> 2] = options.fontHandle;
+        }
+        if (fontFamilyPtr >= 0) {
+            u32[(optPtr + L[LayoutIdx.OFF_EXP_FONT_FAMILY]!) >> 2] = fontFamilyPtr;
+        }
+        if (titlePtr >= 0) u32[(optPtr + L[LayoutIdx.OFF_EXP_TITLE]!) >> 2] = titlePtr;
+        if (descPtr >= 0) u32[(optPtr + L[LayoutIdx.OFF_EXP_DESCRIPTION]!) >> 2] = descPtr;
+        if (authorPtr >= 0) u32[(optPtr + L[LayoutIdx.OFF_EXP_AUTHOR]!) >> 2] = authorPtr;
+
+        return optPtr;
+    }
+
+    /** Releases the native WASM scratch arena owned by this runtime. */
     public destroy(): void {
+        unregisterNativeFinalizer(this);
         this.arena.dispose();
     }
 
+    /** Alias for `destroy()`. */
     public dispose(): void {
         this.destroy();
     }
 
+    /** Deterministic cleanup hook for TypeScript `using` blocks. */
     public [Symbol.dispose](): void {
         this.destroy();
     }
@@ -308,8 +471,8 @@ export class ChartplusRuntime implements Disposable {
                 typeof axis.scaleType === "number"
                     ? axis.scaleType
                     : axis.scaleType === "logarithmic" || axis.scaleType === "log"
-                        ? CpScaleType.LOGARITHMIC
-                        : CpScaleType.LINEAR;
+                      ? CpScaleType.LOGARITHMIC
+                      : CpScaleType.LINEAR;
         }
         if (axis.targetTickCount !== undefined) {
             u32[(base + L[LayoutIdx.OFF_AXIS_TICKS]!) >> 2] = axis.targetTickCount;
@@ -397,7 +560,7 @@ let cachedRuntimePromise: Promise<ChartplusRuntime> | null = null;
 
 /**
  * Returns a shared singleton `ChartplusRuntime` (convenience alias for apps
- * that initialize the WASM runtime once per page/worker).
+ * that initialize the WASM runtime once per page or Web Worker).
  */
 export function initChartplus(
     options: LoadChartplusOptions = {},
@@ -413,6 +576,7 @@ export function initChartplus(
     return promise;
 }
 
+/** Resets the cached `initChartplus()` singleton promise (intended for test suites). */
 export function resetChartplusRuntimeForTests(): void {
     cachedRuntimePromise = null;
 }

@@ -1,27 +1,41 @@
-// src/core/chart_base.ts
+/**
+ * @file src/core/chart_base.ts
+ * @description Polymorphic abstract base class shared by all 28 ChartplusJS chart kernels,
+ *              providing frame compilation, bounds queries, legend hit-testing, and SVG/PDF/PNG export.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import { LayoutIdx } from "../abi/layout-indices.js";
+import { exportFrameToPdf, exportFrameToPng, exportFrameToSvg } from "../export/exporter.js";
 import { Canvas2DRenderer } from "../render/canvas2d_renderer.js";
-import { CpChartType, CpStatus } from "../types/enums.js";
+import { type CpChartType, CpStatus } from "../types/enums.js";
 import type { ChartConfig, HoverOverlay, LegendItemInfo } from "../types/chart_config.js";
-import type { ScreenPoint, Viewport } from "../types/common.js";
+import type { DataBounds, ScreenPoint, Viewport } from "../types/common.js";
+import type { ExportOptions } from "../types/export.js";
+import { registerNativeFinalizer, unregisterNativeFinalizer } from "./finalizer.js";
 import { FrameList } from "./frame-list.js";
 import type { ChartplusRuntime } from "./runtime.js";
 
+/** Options for `ChartBase.attachInteractiveCanvas()`. */
 export interface InteractiveCanvasOptions {
-    enableHover?: boolean;
-    enableLegendToggle?: boolean;
-    formatHoverReadout?: (cursor: ScreenPoint) => string | undefined;
-    onLegendClick?: (seriesIdx: number, nextVisible: boolean) => void;
-    onAfterRender?: () => void;
+    readonly enableHover?: boolean;
+    readonly enableLegendToggle?: boolean;
+    readonly formatHoverReadout?: (cursor: ScreenPoint) => string | undefined;
+    readonly onLegendClick?: (seriesIdx: number, nextVisible: boolean) => void;
+    readonly onAfterRender?: () => void;
 }
 
+/** Cleanup handle returned by `ChartBase.attachInteractiveCanvas()`. */
 export interface InteractiveCanvasHandle extends Disposable {
     rerender(): void;
     dispose(): void;
 }
 
+/**
+ * Abstract base class wrapping a polymorphic native `CpChart*` handle in WebAssembly.
+ */
 export abstract class ChartBase implements Disposable {
     public readonly runtime: ChartplusRuntime;
     protected handle: number;
@@ -31,8 +45,13 @@ export abstract class ChartBase implements Disposable {
     protected constructor(runtime: ChartplusRuntime, handle: number) {
         this.runtime = runtime;
         this.handle = handle;
+        const capturedHandle = handle;
+        registerNativeFinalizer(this, () => {
+            runtime.exports._CpChartDestroy(capturedHandle);
+        });
     }
 
+    /** Returns the live native WASM handle, throwing if already destroyed. */
     public get rawHandle(): number {
         if (this.handle === 0) {
             throw new Error("Chart instance has already been destroyed.");
@@ -40,10 +59,12 @@ export abstract class ChartBase implements Disposable {
         return this.handle;
     }
 
+    /** Runtime `CpChartType` enum identifying this chart kernel. */
     public get chartType(): CpChartType {
         return this.getType();
     }
 
+    /** Queries the native C++ engine for this chart's `CpChartType`. */
     public getType(): CpChartType {
         return this.runtime.withScratch((arena) => {
             const outPtr = arena.alloc(4, 4);
@@ -53,6 +74,7 @@ export abstract class ChartBase implements Disposable {
         });
     }
 
+    /** Updates titles, theme preset, 2D/3D projection, axes, and live streaming settings. */
     public setConfig(config: ChartConfig): this {
         this.runtime.withScratch((arena) => {
             const cfgPtr = this.runtime.writeChartConfig(arena, config);
@@ -62,6 +84,7 @@ export abstract class ChartBase implements Disposable {
         return this;
     }
 
+    /** Activates or updates the native C++ hover crosshair and floating tooltip overlay. */
     public setHoverOverlay(overlay: HoverOverlay): this {
         const L = this.runtime.layout;
         this.runtime.withScratch((arena) => {
@@ -85,18 +108,50 @@ export abstract class ChartBase implements Disposable {
         return this;
     }
 
+    /** Clears the active hover crosshair and tooltip overlay. */
     public clearHoverOverlay(): this {
         const status = this.runtime.exports._CpChartClearHoverOverlay(this.rawHandle);
         this.runtime.checkStatus(status, "CpChartClearHoverOverlay");
         return this;
     }
 
+    /** Removes all series/samples from this chart while keeping its configuration intact. */
     public clearData(): this {
         const status = this.runtime.exports._CpChartClearData(this.rawHandle);
         this.runtime.checkStatus(status, "CpChartClearData");
         return this;
     }
 
+    /**
+     * Queries the primary data-space bounding box (`minX, maxX, minY, maxY`),
+     * returning `null` if the chart currently has no plotted data.
+     */
+    public getPrimaryDataBounds(): DataBounds | null {
+        const L = this.runtime.layout;
+        return this.runtime.withScratch((arena) => {
+            const hasPtr = arena.alloc(4, 4);
+            const boundsPtr = arena.alloc(L[LayoutIdx.SIZE_DATA_BOUNDS]!, 8);
+            const status = this.runtime.exports._CpChartGetPrimaryDataBounds(
+                this.rawHandle,
+                hasPtr,
+                boundsPtr,
+            );
+            this.runtime.checkStatus(status, "CpChartGetPrimaryDataBounds");
+            if (this.runtime.exports.HEAPU8[hasPtr] === 0) {
+                return null;
+            }
+            const f64 = this.runtime.exports.HEAPF64;
+            const idx = boundsPtr >> 3;
+            return {
+                minX: f64[idx]!,
+                maxX: f64[idx + 1]!,
+                minY: f64[idx + 2]!,
+                maxY: f64[idx + 3]!,
+            };
+        });
+    }
+
+    /** Compiles this chart into a `FrameList` draw-command stream for `viewport`. */
     public buildFrame(viewport: Viewport, frameList?: FrameList): FrameList {
         const target = frameList ?? this.ensureOwnedFrameList(viewport);
         const vp = this.runtime.resolveViewport(viewport);
@@ -112,10 +167,30 @@ export abstract class ChartBase implements Disposable {
         return target;
     }
 
+    /** Alias for `buildFrame(viewport, frameList)` matching legacy signature order. */
     public renderFrame(frameList: FrameList, viewport: Viewport): void {
         this.buildFrame(viewport, frameList);
     }
 
+    /** Compiles the chart at `viewport` and exports standalone vector SVG markup. */
+    public exportSvg(viewport: Viewport, options?: ExportOptions): string {
+        const frame = this.buildFrame(viewport);
+        return exportFrameToSvg(frame, options);
+    }
+
+    /** Compiles the chart at `viewport` and exports a vector PDF document (`Uint8Array`). */
+    public exportPdf(viewport: Viewport, options?: ExportOptions): Uint8Array {
+        const frame = this.buildFrame(viewport);
+        return exportFrameToPdf(frame, options);
+    }
+
+    /** Compiles the chart at `viewport` and exports a HiDPI raster PNG (`Uint8Array`). */
+    public exportPng(viewport: Viewport, options?: ExportOptions): Uint8Array {
+        const frame = this.buildFrame(viewport);
+        return exportFrameToPng(frame, options);
+    }
+
+    /** Computes screen-space legend swatch and hit-test rectangles for `viewport`. */
     public computeLegendItems(viewport: Viewport): LegendItemInfo[] {
         const L = this.runtime.layout;
         const itemSize = L[LayoutIdx.SIZE_LEGEND_ITEM]!;
@@ -132,7 +207,10 @@ export abstract class ChartBase implements Disposable {
                 0,
                 countPtr,
             );
-            if (qStatus !== CpStatus.OK && qStatus !== CpStatus.BUFFER_TOO_SMALL) {
+            if (
+                qStatus !== (CpStatus.OK as number) &&
+                qStatus !== (CpStatus.BUFFER_TOO_SMALL as number)
+            ) {
                 this.runtime.checkStatus(qStatus, "CpChartComputeLegendItems");
             }
 
@@ -188,6 +266,10 @@ export abstract class ChartBase implements Disposable {
         });
     }
 
+    /**
+     * Lightweight DOM binding helper with `requestAnimationFrame`-coalesced resize,
+     * hover crosshair, and legend click handling.
+     */
     public attachInteractiveCanvas(
         canvas: HTMLCanvasElement,
         options: InteractiveCanvasOptions = {},
@@ -197,8 +279,9 @@ export abstract class ChartBase implements Disposable {
         const enableLegendToggle = options.enableLegendToggle ?? true;
         let currentViewport: Viewport = { width: 800, height: 450 };
         let disposed = false;
+        let rafId: number | null = null;
 
-        const rerender = () => {
+        const paintNow = (): void => {
             if (disposed || this.handle === 0) {
                 return;
             }
@@ -218,7 +301,21 @@ export abstract class ChartBase implements Disposable {
             options.onAfterRender?.();
         };
 
-        const onPointerMove = (evt: PointerEvent) => {
+        const rerender = (): void => {
+            if (disposed || rafId !== null) {
+                return;
+            }
+            if (typeof requestAnimationFrame === "function") {
+                rafId = requestAnimationFrame(() => {
+                    rafId = null;
+                    paintNow();
+                });
+            } else {
+                paintNow();
+            }
+        };
+
+        const onPointerMove = (evt: PointerEvent): void => {
             if (!enableHover || disposed || this.handle === 0) {
                 return;
             }
@@ -236,7 +333,7 @@ export abstract class ChartBase implements Disposable {
             rerender();
         };
 
-        const onPointerLeave = () => {
+        const onPointerLeave = (): void => {
             if (!enableHover || disposed || this.handle === 0) {
                 return;
             }
@@ -244,7 +341,7 @@ export abstract class ChartBase implements Disposable {
             rerender();
         };
 
-        const onClick = (evt: MouseEvent) => {
+        const onClick = (evt: MouseEvent): void => {
             if (!enableLegendToggle || !options.onLegendClick || disposed || this.handle === 0) {
                 return;
             }
@@ -281,13 +378,17 @@ export abstract class ChartBase implements Disposable {
             canvas.addEventListener("click", onClick);
         }
 
-        rerender();
+        paintNow();
 
-        const dispose = () => {
+        const dispose = (): void => {
             if (disposed) {
                 return;
             }
             disposed = true;
+            if (rafId !== null && typeof cancelAnimationFrame === "function") {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
             observer?.disconnect();
             canvas.removeEventListener("pointermove", onPointerMove);
             canvas.removeEventListener("pointerleave", onPointerLeave);
@@ -301,6 +402,7 @@ export abstract class ChartBase implements Disposable {
         };
     }
 
+    /** Deterministically destroys the native C++ chart handle and any owned `FrameList`. */
     public destroy(): void {
         if (this.ownedFrameList !== null) {
             this.ownedFrameList.destroy();
@@ -308,15 +410,18 @@ export abstract class ChartBase implements Disposable {
         }
         this.ownedRenderer = null;
         if (this.handle !== 0) {
+            unregisterNativeFinalizer(this);
             this.runtime.exports._CpChartDestroy(this.handle);
             this.handle = 0;
         }
     }
 
+    /** Alias for `destroy()`. */
     public dispose(): void {
         this.destroy();
     }
 
+    /** Deterministic cleanup hook for TypeScript `using` blocks. */
     public [Symbol.dispose](): void {
         this.destroy();
     }

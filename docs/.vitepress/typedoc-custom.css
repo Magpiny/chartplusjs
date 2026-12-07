@@ -1,0 +1,33 @@
+/**
+ * @file docs/.vitepress/typedoc-custom.css
+ * @description Custom Navy Blue, Sky Blue, and Smoke White theme for TypeDoc
+ *              matching the ChartplusJS VitePress site across light and dark modes.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
+
+:root {
+  --light-color-background: #f5f7fa;
+  --light-color-background-secondary: #ffffff;
+  --light-color-background-active: #e0f2fe;
+  --light-color-accent: #0284c7;
+  --light-color-link: #0284c7;
+  --light-color-text: #0b1d3a;
+  --light-color-text-aside: #334155;
+
+  --dark-color-background: #091428;
+  --dark-color-background-secondary: #0f2140;
+  --dark-color-background-active: #16305a;
+  --dark-color-accent: #38bdf8;
+  --dark-color-link: #38bdf8;
+  --dark-color-text: #f5f7fa;
+  --dark-color-text-aside: #cbd5e1;
+}
+
+.tsd-page-toolbar {
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.container-main {
+  max-width: min(1680px, 96vw);
+}

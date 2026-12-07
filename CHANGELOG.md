@@ -1,16 +1,34 @@
 # Changelog
 
-All notable changes to `chartplusjs` will be documented in this file.
+All notable changes to `chartplusjs` are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.1.8] - 2026-12-07
+
+### Added
+- **Full Feature Parity with `chartplus` `v0.1.8-7` (28 Charts Total):**
+  - Financial: `HeikinAshiChart`, `RenkoChart`, `KagiChart`, `VolumeProfileChart`
+  - Statistical & Scientific: `BoxWhiskerChart`, `ViolinChart`, `BubbleChart`, `ContourChart`, `ErrorBarChart`, `HorizonChart`
+  - Specialized & Engineering: `RadarChart`, `GanttChart`, `WaterfallChart`, `PolarChart`, `SmithChart`, `FunnelChart`
+  - Multi-Layer Overlays: `CompositeChart` with primary and secondary Y-axis layers
+- **Native SVG, PNG & PDF Export + Clipboard:**
+  - `exportFrameToSvg`, `exportFrameToPdf`, `exportFrameToPng`, `FontFace`, and multi-page `PdfDocument`
+  - `ChartBase.exportSvg()`, `ChartBase.exportPdf()`, `ChartBase.exportPng()`, and `ChartBase.getPrimaryDataBounds()`
+  - Browser helpers `downloadSvg`, `downloadPdf`, `downloadPng`, and Safari-safe `copyChartToClipboard`
+- **Live Streaming Paged Sweep:** Added `CpLiveWindowMode.PAGED_SWEEP` and `LiveStreamConfig.pageAdvanceRatio`.
+- **Coding Guidelines & Technical Docs:** Imported `CODING_GUIDELINES.md` + strict `eslint.config.mjs`, added TypeDoc API generation unified with VitePress docs, and upgraded the docs site for fluid 4K/desktop/mobile rendering with dark/light mode.
+
+### Fixed & Improved
+- Removed hardcoded `CMD_PAYLOAD_OFFSET` from `Canvas2DRenderer`, switched polygon/arc fills to `"evenodd"`, cached `DataView` and RGBA CSS strings (bounded at 512 entries), and reused constant line-dash arrays.
+- Added automatic scratch-arena shrinking (`> 256 KiB` → `64 KiB`) in `ScratchArena` so large transient uploads do not stay resident.
+- Added `FinalizationRegistry` leak-prevention safety nets on native WASM handle wrappers (`ChartBase`, `FrameList`, `SpscTelemetryQueue`, `RingBuffer`, `FontFace`, `PdfDocument`, `ChartplusRuntime`).
+- Hardened `scripts/sync-wasm.mjs` with strict artifact allowlist verification and input validation.
+
+## [0.1.1] - 2026-12-02
+
+### Added
+- Comprehensive VitePress user documentation (Vite + React + TypeScript + `pnpm` guides) and contributor documentation deployed via GitHub Pages.
 
 ## [0.1.0] - 2026-12-02
 
 ### Added
-- **10 2D & Isometric 3D Chart Families:** `LineChart`, `ScatterChart`, `ColumnChart`, `BarChart`, `ComboChart`, `CandlestickChart`, `PieChart`, `HeatmapChart`, `HistogramChart`, and `LiveTelemetryChart`.
-- **Zero-GC WebAssembly Runtime (`ChartplusRuntime`):** 190-slot runtime C++23 struct layout table (`_CpWasmGetLayoutTable`), nested-safe bump-allocated `ScratchArena`, `loadChartplus`, and `initChartplus`.
-- **Canvas & Worker Rendering:** `Canvas2DRenderer` (supporting `HTMLCanvasElement`, Web Worker `OffscreenCanvas`, and custom 2D contexts via `renderToContext`) and `ChartCanvasHost` (automatic `ResizeObserver`, HiDPI scaling, nearest-point `hitTest`, C++ hover crosshairs, and legend click toggling).
-- **Real-Time Telemetry & Analytics:** Wait-free C++23 `SpscTelemetryQueue`, bounded `RingBuffer`, `decimateLttb`, `decimateMinMax`, and single-pass `computeSeriesStats`.
-- **Universal Runtime & Bundler Support:** Dual ESM (`dist/index.js`) and CJS (`dist/index.cjs`) bundles with TypeScript declarations (`dist/index.d.ts` / `.d.cts`), verified across `npm`, `pnpm`, `Bun`, `Deno`, and `Vite`.
-- **Interactive Demo & VitePress Documentation:** 10-chart Vite showcase workbench (`demo/`) and comprehensive web-developer + contributor documentation (`docs/`).
+- Initial public release of `chartplusjs` with 10 core 2D/3D chart kernels, lock-free SPSC telemetry, LTTB/Min-Max decimation, and universal npm/pnpm/Bun/Deno/Vite support.

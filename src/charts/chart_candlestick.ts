@@ -1,3 +1,10 @@
+/**
+ * @file src/charts/chart_candlestick.ts
+ * @description Financial Japanese Candlestick and OHLC tick-bar chart (`CandlestickChart`)
+ *              with strict OHLC price-invariant validation and live intra-candle updates.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 import { LayoutIdx } from "../abi/layout-indices.js";
 import { ChartBase } from "../core/chart_base.js";

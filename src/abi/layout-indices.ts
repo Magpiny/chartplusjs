@@ -1,7 +1,17 @@
-// src/abi/layout-indices.ts
+/**
+ * @file src/abi/layout-indices.ts
+ * @description Runtime C struct size and field-offset table indices queried from
+ *              `_CpWasmGetLayoutTable` so TypeScript never hardcodes C++ ABI offsets.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
-export const enum LayoutIdx {
+/**
+ * Slot indices into the authoritative `Uint32Array` returned by `_CpWasmGetLayoutTable`.
+ * Every index mirrors `kWasmLayoutTable` in `bindings/js/wasm/cp_wasm_bridge.cpp`.
+ */
+export enum LayoutIdx {
     SIZE_PTR = 0,
     SIZE_SIZE_T = 1,
     SIZE_ABI_VERSION = 2,
@@ -192,6 +202,37 @@ export const enum LayoutIdx {
     OFF_BIN_UPPER = 187,
     OFF_BIN_COUNT = 188,
     OFF_BIN_NORM_VAL = 189,
+    OFF_LIVE_PAGE_ADVANCE = 190,
+    SIZE_DATA_BOUNDS = 191,
+    SIZE_EXPORT_OPTIONS = 192,
+    OFF_EXP_SCALE = 193,
+    OFF_EXP_DPI = 194,
+    OFF_EXP_TRANSPARENT = 195,
+    OFF_EXP_DETERMINISTIC = 196,
+    OFF_EXP_COMPRESS_PDF = 197,
+    OFF_EXP_SVG_RESPONSIVE = 198,
+    OFF_EXP_LINEAR_ALPHA = 199,
+    OFF_EXP_PRECISION = 200,
+    OFF_EXP_COMPRESSION = 201,
+    OFF_EXP_SVG_TEXT_MODE = 202,
+    OFF_EXP_PDF_PAGE_SIZE = 203,
+    OFF_EXP_PDF_ORIENT = 204,
+    OFF_EXP_PDF_MARGIN_MM = 205,
+    OFF_EXP_PDF_CUSTOM_W = 206,
+    OFF_EXP_PDF_CUSTOM_H = 207,
+    OFF_EXP_MAX_PIXEL_DIM = 208,
+    OFF_EXP_MAX_OUTPUT_BYTES = 209,
+    OFF_EXP_FONT = 210,
+    OFF_EXP_FONT_FAMILY = 211,
+    OFF_EXP_TITLE = 212,
+    OFF_EXP_DESCRIPTION = 213,
+    OFF_EXP_AUTHOR = 214,
+    SIZE_OHLC_VOLUME_SAMPLE = 215,
+    SIZE_BUBBLE_POINT = 216,
+    SIZE_ERROR_BAR_POINT = 217,
+    SIZE_POLAR_POINT = 218,
+    SIZE_SMITH_POINT = 219,
 }
 
-export type StructLayoutTable = Readonly<Uint32Array>;
+/** Readonly view of the introspected wasm32 C struct layout table. */
+export type StructLayoutTable = Uint32Array;

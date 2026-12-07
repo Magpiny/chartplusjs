@@ -1,5 +1,11 @@
-/* docs/.vitepress/theme/custom.css */
-/* Brand palette: Navy Blue (#0b1d3a / #091428), Sky Blue (#38bdf8 / #0284c7), Smoke White (#f5f7fa) */
+/**
+ * @file docs/.vitepress/theme/custom.css
+ * @description Navy Blue, Sky Blue, and Smoke White VitePress theme with working
+ *              dark/light mode tokens and fluid responsive scaling from mobile (320px)
+ *              through laptop/desktop up to 4K TV displays (3840px).
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 
 :root {
     /* Core Brand Tokens */
@@ -16,6 +22,9 @@
     --cp-smoke-100: #f5f7fa;
     --cp-smoke-200: #eaeff5;
     --cp-smoke-300: #dce4ee;
+
+    /* Fluid Layout Width (laptops -> ultrawide -> 4K TV) */
+    --vp-layout-max-width: min(1920px, 96vw);
 
     /* Light Mode: Smoke White surface + Navy Blue ink + Sky Blue accents */
     --vp-c-bg: var(--cp-smoke-100);
@@ -68,7 +77,16 @@
     );
     --vp-home-hero-image-filter: blur(44px);
 
-    --vp-code-block-bg: #0b182e;
+    --vp-code-block-bg: #eef4fb;
+    --vp-code-tab-bg: #e1ecf8;
+    --vp-code-tab-divider: #cbd8e8;
+    --vp-code-tab-text-color: #334e73;
+    --vp-code-tab-hover-text-color: var(--cp-navy-800);
+    --vp-code-tab-active-text-color: var(--cp-sky-600);
+    --vp-code-copy-code-bg: #e2ecf8;
+    --vp-code-copy-code-hover-bg: #d4e4f7;
+    --vp-code-copy-code-border-color: #c2d4e8;
+    --vp-code-lang-color: #4b6587;
 }
 
 .dark {
@@ -120,29 +138,71 @@
     );
 
     --vp-code-block-bg: #060e1c;
+    --vp-code-tab-bg: #081429;
+    --vp-code-tab-divider: #172c4d;
+    --vp-code-tab-text-color: #9cb3d1;
+    --vp-code-tab-hover-text-color: var(--cp-smoke-50);
+    --vp-code-tab-active-text-color: var(--cp-sky-400);
+    --vp-code-copy-code-bg: #0e203d;
+    --vp-code-copy-code-hover-bg: #16305a;
+    --vp-code-copy-code-border-color: #23406e;
+    --vp-code-lang-color: #89a4c7;
 }
 
-/* Force crisp Smoke White code text on Deep Navy code blocks in Light mode too */
-:root:not(.dark) .vp-doc div[class*="language-"] {
-    background-color: #0b192f;
-    border: 1px solid #1b355e;
+/* Smooth theme transitions */
+html {
+    scroll-behavior: smooth;
+    font-size: clamp(15px, 0.35vw + 13.5px, 20px);
 }
 
-:root:not(.dark) .vp-doc div[class*="language-"] code {
-    color: var(--cp-smoke-100);
+/* Crisp, high-contrast code blocks in BOTH Light Mode (Smoke White + Shiki light tokens)
+   and Dark Mode (Deep Navy + Shiki dark tokens) */
+.vp-doc div[class*="language-"] {
+    border: 1px solid var(--vp-c-border);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(11, 29, 58, 0.06);
 }
 
-:root:not(.dark) .vp-doc .vp-code-group .tabs {
-    background-color: #081224;
-    border-bottom: 1px solid #1b355e;
+.dark .vp-doc div[class*="language-"] {
+    border-color: #1b355e;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
 }
 
-:root:not(.dark) .vp-doc .vp-code-group .tabs label {
-    color: #9cb3d1;
+.vp-doc :not(pre) > code {
+    background-color: var(--vp-c-brand-soft);
+    color: var(--cp-navy-800);
+    border: 1px solid rgba(2, 132, 199, 0.2);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-weight: 500;
 }
 
-:root:not(.dark) .vp-doc .vp-code-group .tabs input:checked + label {
-    color: var(--cp-sky-400);
+.dark .vp-doc :not(pre) > code {
+    color: var(--cp-sky-300);
+    border-color: rgba(56, 189, 248, 0.28);
+}
+
+/* Wide fluid canvas layout for the Interactive Live Playground page */
+.cp-playground-page .VPDoc {
+    padding-left: clamp(16px, 2.5vw, 48px) !important;
+    padding-right: clamp(16px, 2.5vw, 48px) !important;
+}
+
+.cp-playground-page .VPDoc .container,
+.cp-playground-page .VPDoc .content,
+.cp-playground-page .VPDoc .content-container {
+    max-width: min(1640px, 96vw) !important;
+    width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
+@media (min-width: 2048px) {
+    .cp-playground-page .VPDoc .container,
+    .cp-playground-page .VPDoc .content,
+    .cp-playground-page .VPDoc .content-container {
+        max-width: min(2300px, 92vw) !important;
+    }
 }
 
 /* Top Navbar glassmorphism */
@@ -174,19 +234,19 @@
     box-shadow: 0 12px 28px rgba(2, 132, 199, 0.14);
 }
 
-/* Showcase Gallery Grid & Chart Cards */
+/* Showcase Gallery Grid & Chart Cards (fluid from 320px mobile to 4K TVs) */
 .cp-showcase-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 22px;
-    margin: 28px 0 40px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: clamp(14px, 1.4vw, 28px);
+    margin: 24px 0 40px;
 }
 
 .cp-showcase-card {
     background: var(--vp-c-bg-soft);
     border: 1px solid var(--vp-c-border);
     border-radius: 14px;
-    padding: 16px;
+    padding: clamp(12px, 1vw, 20px);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -204,19 +264,22 @@
 
 .cp-showcase-card h3 {
     margin: 4px 0 0 !important;
-    font-size: 1.05rem !important;
+    font-size: clamp(0.98rem, 0.3vw + 0.9rem, 1.18rem) !important;
 }
 
 .cp-showcase-card p {
     margin: 0 !important;
-    font-size: 0.9rem;
+    font-size: clamp(0.85rem, 0.2vw + 0.8rem, 0.98rem);
     color: var(--vp-c-text-2);
-    line-height: 1.45;
+    line-height: 1.5;
 }
 
 .cp-showcase-card img,
 .vp-doc img[src*="showcase/"] {
     width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
     border-radius: 10px;
     border: 1px solid rgba(56, 189, 248, 0.22);
     box-shadow: 0 8px 24px rgba(6, 15, 31, 0.22);
@@ -232,11 +295,53 @@
 .cp-pill {
     display: inline-flex;
     align-items: center;
-    padding: 3px 10px;
+    padding: 4px 12px;
     border-radius: 999px;
     font-size: 0.78rem;
     font-weight: 600;
     background: var(--vp-c-brand-soft);
     color: var(--vp-c-brand-1);
     border: 1px solid rgba(56, 189, 248, 0.32);
+}
+
+/* Mobile-safe tables and code blocks */
+.vp-doc table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+    .VPHero .actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .VPHero .VPButton {
+        width: 100%;
+        text-align: center;
+    }
+
+    .cp-showcase-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Ultrawide & 4K TV Displays (2560px - 3840px+) */
+@media (min-width: 2048px) {
+    :root {
+        --vp-layout-max-width: min(2800px, 92vw);
+    }
+
+    .VPHome .container,
+    .VPHero .container,
+    .VPFeatures .container {
+        max-width: min(2400px, 90vw) !important;
+    }
+
+    .cp-showcase-grid {
+        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    }
 }

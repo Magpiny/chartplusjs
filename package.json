@@ -1,9 +1,9 @@
 {
   "name": "chartplusjs",
-  "version": "0.1.0",
-  "description": "High-performance C++23 & WebAssembly 2D/3D charting engine for HTML5 Canvas",
+  "version": "0.1.8",
+  "description": "Fast, smooth 2D/3D charting for the web — 28 chart types plus SVG, PNG, and PDF export powered by C++23 & WebAssembly",
   "license": "Apache-2.0",
-  "author": "Wanjare <samuelwanjare@protonmail.com>",
+  "author": "Magpiny <magpinytech@gmail.com>",
   "homepage": "https://magpiny.github.io/chartplusjs/",
   "bugs": {
     "url": "https://github.com/Magpiny/chartplusjs/issues"
@@ -56,22 +56,30 @@
   },
   "scripts": {
     "sync:wasm": "node scripts/sync-wasm.mjs",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc -p demo/tsconfig.json --noEmit",
     "build": "tsup",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.reporter=text --coverage.reporter=json-summary --coverage.include='src/**/*.ts'",
     "test:consumers": "vitest run tests/package_consumers.test.ts",
     "demo:dev": "vite --config demo/vite.config.ts --open",
     "demo:build": "vite build --config demo/vite.config.ts",
     "demo:preview": "vite preview --config demo/vite.config.ts",
-    "docs:dev": "vitepress dev docs",
-    "docs:build": "vitepress build docs",
+    "docs:dev": "npm run docs:typedoc && vitepress dev docs",
+    "docs:typedoc": "typedoc",
+    "docs:build": "npm run docs:typedoc && vitepress build docs",
     "docs:preview": "vitepress preview docs",
-    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+    "prepublishOnly": "npm run lint && npm run typecheck && npm run build && npm test"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",
+    "@vitest/coverage-v8": "^3.2.7",
+    "eslint": "^10.16.0",
     "tsup": "^8.5.1",
-    "typescript": "^5.7.2",
+    "typedoc": "^0.28.5",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.74.0",
     "vitepress": "^1.5.0",
     "vitest": "^3.0.0"
   },

@@ -1,18 +1,26 @@
-// src/types/common.ts
+/**
+ * @file src/types/common.ts
+ * @description Shared geometric, color, viewport, data-bound, and statistics interfaces.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
+/** 8-bit RGBA color descriptor (`0–255` per channel). */
 export interface ColorRgba {
-    r: number;
-    g: number;
-    b: number;
-    a?: number;
+    readonly r: number;
+    readonly g: number;
+    readonly b: number;
+    readonly a?: number;
 }
 
+/** Accepts either an explicit `ColorRgba` object or a CSS hex string (`#38bdf8`). */
 export type ColorInput = ColorRgba | string;
 
+/** 2D numeric coordinate in chart data space. */
 export interface DataPoint2D {
-    x: number;
-    y: number;
+    readonly x: number;
+    readonly y: number;
 }
 
 /**
@@ -21,63 +29,82 @@ export interface DataPoint2D {
  */
 export type Point2DInput = readonly DataPoint2D[] | Float64Array;
 
+/** 2D coordinate in CSS pixel screen space. */
 export interface ScreenPoint {
-    x: number;
-    y: number;
+    readonly x: number;
+    readonly y: number;
 }
 
+/** Line segment defined by two screen-space endpoints. */
 export interface ScreenSegment {
-    start: ScreenPoint;
-    end: ScreenPoint;
+    readonly start: ScreenPoint;
+    readonly end: ScreenPoint;
 }
 
+/** Axis-aligned rectangle in CSS pixel screen space. */
 export interface RectBounds {
-    left: number;
-    top: number;
-    width: number;
-    height: number;
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
 }
 
+/** Axis-aligned data-space bounding box returned by `ChartBase.getPrimaryDataBounds()`. */
+export interface DataBounds {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+}
+
+/** Plot-area outer margins in CSS pixels. */
 export interface Margins {
-    left?: number;
-    right?: number;
-    top?: number;
-    bottom?: number;
+    readonly left?: number;
+    readonly right?: number;
+    readonly top?: number;
+    readonly bottom?: number;
 }
 
+/** Logical rendering viewport passed to `buildFrame()` and export helpers. */
 export interface Viewport {
-    x?: number;
-    y?: number;
-    width?: number;
-    height?: number;
-    totalWidth?: number;
-    totalHeight?: number;
-    margins?: Margins;
+    readonly x?: number;
+    readonly y?: number;
+    readonly width?: number;
+    readonly height?: number;
+    readonly totalWidth?: number;
+    readonly totalHeight?: number;
+    readonly margins?: Margins;
 }
 
+/** Fully validated, finite viewport with explicit numeric margins ready for C ABI marshaling. */
 export interface ResolvedViewport {
-    width: number;
-    height: number;
-    left: number;
-    right: number;
-    top: number;
-    bottom: number;
+    readonly width: number;
+    readonly height: number;
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
 }
 
+/** Alias for `ResolvedViewport` matching upstream `chartplus/bindings/js` naming. */
+export type SafeViewport = ResolvedViewport;
+
+/** Single-pass Welford summary statistics computed in C++23 (`computeSeriesStats`). */
 export interface SeriesSummaryStats {
-    count: number;
-    minY: number;
-    maxY: number;
-    meanY: number;
-    varianceY: number;
-    stdDevY: number;
+    readonly count: number;
+    readonly minY: number;
+    readonly maxY: number;
+    readonly meanY: number;
+    readonly varianceY: number;
+    readonly stdDevY: number;
 }
 
+/** Semantic version and struct ABI level reported by the compiled WASM binary. */
 export interface AbiVersion {
-    major: number;
-    minor: number;
-    patch: number;
-    structAbi: number;
+    readonly major: number;
+    readonly minor: number;
+    readonly patch: number;
+    readonly structAbi: number;
 }
 
 export type { LineHitResult } from "./series.js";

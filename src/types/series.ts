@@ -1,4 +1,9 @@
-// src/types/series.ts
+/**
+ * @file src/types/series.ts
+ * @description Series and options interfaces for the core 10 ChartplusJS chart kernels.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import type {

@@ -1,3 +1,9 @@
+/**
+ * @file src/charts/chart_combo.ts
+ * @description Dual-axis categorical column + continuous line/area overlay chart (`ComboChart`).
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 import { CpCategoricalStackMode } from "../types/enums.js";
 import { ChartBase } from "../core/chart_base.js";

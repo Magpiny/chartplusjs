@@ -13,6 +13,7 @@ Full contributor & maintainer documentation lives on our documentation site (and
 
 ```bash
 npm ci
+npm run lint
 npm run typecheck
 npm run build
 npm test
@@ -22,8 +23,10 @@ npm run docs:build
 
 ## Coding Standards
 
-- **Strict TypeScript:** `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true`, `verbatimModuleSyntax: true`.
+All TypeScript and JavaScript code in this repository follows **[CODING_GUIDELINES.md](./CODING_GUIDELINES.md)** (enforced via [`eslint.config.mjs`](./eslint.config.mjs) and [`tsconfig.json`](./tsconfig.json)):
+
+- **Strict TypeScript:** `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true`, `noImplicitReturns: true`, `noFallthroughCasesInSwitch: true`, `verbatimModuleSyntax: true`, zero `any`, no `const enum`.
 - **Zero hardcoded struct offsets:** Always query `runtime.layout[LayoutIdx.*]` rather than hardcoding C struct sizes or byte offsets.
 - **Memory-growth safety:** Perform all `arena.writeUtf8()` / `arena.writeFloat64Array()` calls before caching `runtime.exports.HEAP*` typed array views.
-- **Deterministic cleanup:** Every native handle wrapper must implement `.destroy()`, `.dispose()`, and `[Symbol.dispose]()`.
+- **Deterministic cleanup:** Every native handle wrapper must implement `.destroy()`, `.dispose()`, and `[Symbol.dispose]()` with a `FinalizationRegistry` safety net.
 - **License header:** Include `// SPDX-License-Identifier: Apache-2.0` at the top of new source files.

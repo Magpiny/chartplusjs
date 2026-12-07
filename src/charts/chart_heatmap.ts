@@ -1,5 +1,12 @@
+/**
+ * @file src/charts/chart_heatmap.ts
+ * @description Scientific 2D matrix & 3D prism surface heatmap (`HeatmapChart`) with
+ *              Viridis, Plasma, Thermal, and Diverging Cool-Warm color palettes.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
-import { CpHeatmapPalette } from "../types/enums.js";
+import type { CpHeatmapPalette } from "../types/enums.js";
 import { LayoutIdx } from "../abi/layout-indices.js";
 import { ChartBase } from "../core/chart_base.js";
 import type { ChartplusRuntime } from "../core/runtime.js";

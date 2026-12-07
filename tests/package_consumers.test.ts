@@ -1,4 +1,10 @@
-// tests/package_consumers.test.ts
+/**
+ * @file tests/package_consumers.test.ts
+ * @description End-to-end packed npm tarball compatibility tests across npm, pnpm,
+ *              Bun, Deno, Vite, and TypeScript (bundler & nodenext).
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -57,7 +63,7 @@ const req = createRequire(import.meta.url);
 const wasmPath = req.resolve("chartplusjs/wasm");
 const wasmBytes = new Uint8Array(await readFile(wasmPath));
 const rtBin = await loadChartplus({ wasmBinary: wasmBytes });
-if (rtBin.layout.length !== 190) throw new Error("Unexpected layout length: " + rtBin.layout.length);
+if (rtBin.layout.length !== 220) throw new Error("Unexpected layout length: " + rtBin.layout.length);
 rtBin.dispose();
 
 let locateHit = false;
@@ -248,7 +254,7 @@ boot();
         try {
             using rt = await loadChartplus();
             expect(denoReadCalled).toBe(true);
-            expect(rt.layout.length).toBe(190);
+            expect(rt.layout.length).toBe(220);
         } finally {
             if (origDeno === undefined) {
                 delete (globalThis as Record<string, unknown>).Deno;

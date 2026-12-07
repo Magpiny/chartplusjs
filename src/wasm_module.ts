@@ -1,4 +1,10 @@
-// src/wasm_module.ts
+/**
+ * @file src/wasm_module.ts
+ * @description Universal WebAssembly module loader keeping `../wasm-dist/` at depth 1
+ *              for Node ESM/CJS, Vite, Webpack, Bun, and Deno compatibility.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import type { EmscriptenModuleFactory } from "./abi/exports.js";

@@ -1,3 +1,10 @@
+/**
+ * @file src/charts/chart_pie.ts
+ * @description Solid radial Pie and annular Doughnut chart (`PieChart`) with exploded wedges
+ *              and 3D cylinder extrusion.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 import { LayoutIdx } from "../abi/layout-indices.js";
 import { ChartBase } from "../core/chart_base.js";

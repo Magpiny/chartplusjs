@@ -35,15 +35,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck & build library
+      - name: Lint, typecheck & build library
         run: |
+          npm run lint
           npm run typecheck
           npm run build
 
-      - name: Run ABI & cross-runtime consumer tests (npm, pnpm, bun, deno, vite)
+      - name: Run ABI, coverage & cross-runtime consumer tests (npm, pnpm, bun, deno, vite)
         env:
           REQUIRE_ALL_RUNTIMES: "1"
-        run: npm test
+        run: npm run test:coverage
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/coverage-summary.json
 
       - name: Build documentation & Vite showcase demo
         run: |

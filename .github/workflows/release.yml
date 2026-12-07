@@ -44,10 +44,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck, build & test all runtimes (npm, pnpm, bun, deno, vite)
+      - name: Lint, typecheck, build & test all runtimes (npm, pnpm, bun, deno, vite)
         env:
           REQUIRE_ALL_RUNTIMES: "1"
         run: |
+          npm run lint
           npm run typecheck
           npm run build
           npm test

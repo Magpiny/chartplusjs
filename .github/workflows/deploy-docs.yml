@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "src/**"
+      - "wasm-dist/**"
+      - "typedoc.json"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/deploy-docs.yml"
@@ -41,7 +44,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build VitePress site
+      - name: Build chartplusjs bundle for Live Playground
+        run: npm run build
+
+      - name: Build VitePress + TypeDoc site
         run: npm run docs:build
 
       - name: Upload Pages artifact

@@ -1,4 +1,9 @@
-// src/core/errors.ts
+/**
+ * @file src/core/error.ts
+ * @description `ChartplusError` exception class and `checkCpStatus` native C FFI error decoder.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import { CpStatus } from "../types/enums.js";
@@ -45,7 +50,7 @@ export function checkCpStatus(
     status: number,
     context: string,
 ): void {
-    if (status === CpStatus.OK) {
+    if (status === (CpStatus.OK as number)) {
         return;
     }
     const namePtr = exports._CpStatusToString(status);
@@ -54,5 +59,5 @@ export function checkCpStatus(
     const msgPtr = exports._CpGetLastErrorMessage();
     const detail = msgPtr !== 0 ? exports.UTF8ToString(msgPtr) : "";
     exports._CpClearLastError();
-    throw new ChartplusError(status as CpStatus, context, detail, statusName);
+    throw new ChartplusError(status, context, detail, statusName);
 }

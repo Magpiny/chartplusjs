@@ -1,4 +1,10 @@
-// src/core/decimation.ts
+/**
+ * @file src/core/decimation.ts
+ * @description High-speed C++23 LTTB decimation, Min-Max extrema decimation, and
+ *              single-pass Welford summary statistics (`computeSeriesStats`).
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import { LayoutIdx } from "../abi/layout-indices.js";

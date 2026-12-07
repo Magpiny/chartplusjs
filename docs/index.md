@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: "ChartplusJS"
-  text: "C++23 & WebAssembly 2D/3D Charting Engine"
-  tagline: "Sub-millisecond frame compilation, zero-GC linear-memory command streams, LTTB decimation, and 10 kHz+ lock-free SPSC telemetry for modern TypeScript apps."
+  text: "28 Fast 2D/3D Charts + SVG, PNG & PDF Export"
+  tagline: "Built with C++23 & WebAssembly so your dashboards stay silky smooth from 10 points to 100,000+ live readings — with zero runtime dependencies."
   image:
     src: /logo.png
     alt: ChartplusJS Logo
@@ -13,24 +13,25 @@ hero:
       text: Get Started →
       link: /guide/getting-started
     - theme: alt
-      text: Explore All 10 Charts
+      text: Live Playground
+      link: /playground
+    - theme: alt
+      text: Explore All 28 Charts
       link: /charts/line-and-area
     - theme: alt
-      text: API Reference
-      link: /api/runtime-and-core
-    - theme: alt
-      text: Contributor Guide
-      link: /contributing/architecture
+      text: Technical API Docs (TypeDoc)
+      link: /typedoc/index.html
+      target: _self
 
 features:
-  - title: 10 Scientific & Financial 2D/3D Kernels
-    details: Line & Area, Scatter Cluster, Vertical Column, Horizontal Bar, Dual-Axis Combo, Candlestick/OHLC, Pie/Doughnut, Matrix Heatmap, Histogram, and Live SPSC Telemetry.
-  - title: Zero-GC WASM Memory Pipeline
-    details: Transient FFI structs bump-allocate inside a reusable ScratchArena while compiled draw commands stream zero-copy from HEAPU8 onto HTML5 Canvas or Worker OffscreenCanvas.
-  - title: 10 kHz+ Lock-Free Telemetry & LTTB
-    details: Built-in C++23 wait-free SpscTelemetryQueue, RingBuffer, Largest-Triangle-Three-Buckets (LTTB), Min-Maxspike preservation, and O(N) summary statistics.
-  - title: Universal Runtime & Bundler Support
-    details: Works out of the box in Vite, Webpack, Next.js, Web Workers, Node.js (ESM & CJS), pnpm, Bun, and Deno—with explicit Symbol.dispose memory safety.
+  - title: 28 Scientific, Financial & Business Charts
+    details: Line & Area, Scatter, Column, Bar, Combo, Candlestick, Heikin-Ashi, Renko, Kagi, Volume Profile, Pie, Doughnut, Heatmap, Histogram, Box & Whisker, Violin, Bubble, Contour, Error Bar, Horizon, Radar, Gantt, Waterfall, Polar, Smith, Funnel, Live Telemetry, and Composite Overlays.
+  - title: Built-In SVG, PNG, PDF & Clipboard Export
+    details: Export publication-grade vector SVG, multi-page vector PDF reports, Retina PNGs, or copy directly to the clipboard (including Safari) with a single function call.
+  - title: 10 kHz+ Real-Time Streaming & Zero-GC Rendering
+    details: Powered by a wait-free C++23 SPSC queue, LTTB / Min-Max decimation, and a zero-GC Canvas 2D renderer for HTML5 Canvas and Web Worker OffscreenCanvas.
+  - title: Works Everywhere JavaScript Runs
+    details: Drop into Vite, React, Next.js, Webpack, Web Workers, Node.js (ESM & CJS), pnpm, Bun, and Deno — with deterministic Symbol.dispose cleanup and FinalizationRegistry safety.
 ---
 
 ## Install & Scaffold in Seconds (`pnpm` + Vite + React + TypeScript)
@@ -58,9 +59,11 @@ deno add npm:chartplusjs
 
 :::
 
-## Complete 10-Chart Visual Gallery
+## Complete 28-Chart Visual Gallery
 
-Click any chart card below for its full TypeScript code, configuration options, and interactive usage guide.
+Click any card below for step-by-step Vite + React + TypeScript + `pnpm` code and options.
+
+### Core Everyday Charts (1–10)
 
 <div class="cp-showcase-grid">
 
@@ -70,7 +73,7 @@ Click any chart card below for its full TypeScript code, configuration options, 
 
 ### [1. Line & Area Chart](./charts/line-and-area)
 
-Multi-series polylines and filled areas with C++23 LTTB / Min-Max decimation and nearest-point cursor hit-testing.
+Multi-series polylines and filled areas with LTTB / Min-Max decimation and nearest-point cursor hit-testing.
 
 </div>
 
@@ -90,7 +93,7 @@ High-density 2D point clouds and isometric 3D projections with optional vertical
 
 ### [3. Vertical Column Chart](./charts/column)
 
-Grouped and cumulative stacked 2D/3D vertical columns with formatted value callouts and legend toggling.
+Grouped and stacked 2D/3D vertical columns with formatted value callouts and legend toggling.
 
 </div>
 
@@ -120,7 +123,7 @@ Primary-axis categorical columns paired with primary or secondary right-axis con
 
 ### [6. Candlestick & OHLC](./charts/candlestick)
 
-Strict price-invariant validated financial candles, classic OHLC tick bars, 3D prisms, and live intra-period updates.
+Price-invariant validated Japanese candles, classic OHLC tick bars, 3D prisms, and live intra-period updates.
 
 </div>
 
@@ -130,7 +133,7 @@ Strict price-invariant validated financial candles, classic OHLC tick bars, 3D p
 
 ### [7. Pie & Doughnut Chart](./charts/pie-and-doughnut)
 
-Solid radial pies and annular doughnuts with exploded wedges, 3D cylinder extrusion, and auto-recomputed share labels.
+Solid radial pies and annular doughnuts with exploded wedges, 3D cylinder extrusion, and auto-recomputed shares.
 
 </div>
 
@@ -160,7 +163,205 @@ Sturges, Scott, Freedman-Diaconis, and fixed-bin partitioning across count, prob
 
 ### [10. Live Telemetry Stream](./charts/live-telemetry)
 
-1 kHz–10 kHz+ real-time waveforms powered by a wait-free SPSC queue, sliding X-windows, and session Y-envelopes.
+1 kHz–10 kHz+ real-time waveforms powered by a wait-free SPSC queue, sliding X-windows, and paged sweep mode.
+
+</div>
+
+</div>
+
+### Financial Extended Charts (11–14)
+
+<div class="cp-showcase-grid">
+
+<div class="cp-showcase-card">
+
+[![Heikin-Ashi Chart](/showcase/heikin_ashi.png)](./charts/financial-extended#11-heikin-ashi-chart)
+
+### [11. Heikin-Ashi](./charts/financial-extended#11-heikin-ashi-chart)
+
+Smoothed trend-following averaged candlesticks computed directly in C++23.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Renko Brick Chart](/showcase/renko.png)](./charts/financial-extended#12-renko-brick-chart)
+
+### [12. Renko Bricks](./charts/financial-extended#12-renko-brick-chart)
+
+Time-independent fixed-step price movement bricks that filter out market noise.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Kagi Reversal Chart](/showcase/kagi.png)](./charts/financial-extended#13-kagi-reversal-chart)
+
+### [13. Kagi Reversal](./charts/financial-extended#13-kagi-reversal-chart)
+
+Thick Yang / thin Yin supply-and-demand inflection lines triggered by percentage or point reversals.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Volume Profile Chart](/showcase/volume_profile.png)](./charts/financial-extended#14-volume-profile-chart)
+
+### [14. Volume Profile](./charts/financial-extended#14-volume-profile-chart)
+
+Horizontal volume-by-price histogram with automatic Point of Control (POC) and Value Area brackets.
+
+</div>
+
+</div>
+
+### Statistical & Scientific Charts (15–20)
+
+<div class="cp-showcase-grid">
+
+<div class="cp-showcase-card">
+
+[![Box & Whisker Chart](/showcase/box_whisker.png)](./charts/statistical-and-scientific#15-box-whisker-chart)
+
+### [15. Box & Whisker](./charts/statistical-and-scientific#15-box-whisker-chart)
+
+Tukey quartiles, 95% median confidence notches, whiskers, and `1.5 × IQR` outlier dots.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Violin Chart](/showcase/violin.png)](./charts/statistical-and-scientific#16-violin-kde-chart)
+
+### [16. Violin (KDE)](./charts/statistical-and-scientific#16-violin-kde-chart)
+
+Mirrored Kernel Density Estimation curves paired with an optional inner quartile box.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Bubble Chart](/showcase/bubble.png)](./charts/statistical-and-scientific#17-bubble-chart)
+
+### [17. Bubble Plot](./charts/statistical-and-scientific#17-bubble-chart)
+
+3-variable proportional-area bubble scatter plots with configurable min/max pixel radii.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Contour Chart](/showcase/contour.png)](./charts/statistical-and-scientific#18-contour-isoline-chart)
+
+### [18. Contour Isolines](./charts/statistical-and-scientific#18-contour-isoline-chart)
+
+Marching-squares filled bands and smooth isolines over uniform 2D scalar grids.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Error Bar Chart](/showcase/error_bar.png)](./charts/statistical-and-scientific#19-error-bar-confidence-band-chart)
+
+### [19. Error Bars & Confidence Bands](./charts/statistical-and-scientific#19-error-bar-confidence-band-chart)
+
+Asymmetric X/Y uncertainty whiskers with optional connected trendlines and shaded confidence bands.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Horizon Chart](/showcase/horizon.png)](./charts/statistical-and-scientific#20-horizon-chart)
+
+### [20. Horizon Chart](./charts/statistical-and-scientific#20-horizon-chart)
+
+Ultra-compact multi-lane folded time-series telemetry for comparing dozens of metrics at once.
+
+</div>
+
+</div>
+
+### Specialized, Engineering & Composite Overlays (21–28)
+
+<div class="cp-showcase-grid">
+
+<div class="cp-showcase-card">
+
+[![Radar Chart](/showcase/radar.png)](./charts/specialized-and-engineering#21-radar-spider-chart)
+
+### [21. Radar / Spider](./charts/specialized-and-engineering#21-radar-spider-chart)
+
+Multivariate comparison across polygonal or circular concentric spoke grids.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Gantt Chart](/showcase/gantt.png)](./charts/specialized-and-engineering#22-gantt-timeline-chart)
+
+### [22. Gantt Timeline](./charts/specialized-and-engineering#22-gantt-timeline-chart)
+
+Grouped project schedules with completion progress fills and diamond milestones.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Waterfall Chart](/showcase/waterfall.png)](./charts/specialized-and-engineering#23-waterfall-bridge-chart)
+
+### [23. Waterfall Bridge](./charts/specialized-and-engineering#23-waterfall-bridge-chart)
+
+Cumulative financial bridges with delta bars, subtotals, totals, and dashed connectors.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Polar Chart](/showcase/polar.png)](./charts/specialized-and-engineering#24-polar-coordinate-chart)
+
+### [24. Polar Plot](./charts/specialized-and-engineering#24-polar-coordinate-chart)
+
+Degree or radian polar traces for antenna radiation patterns, acoustics, and wind roses.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Smith Chart](/showcase/smith.png)](./charts/specialized-and-engineering#25-rf-smith-chart)
+
+### [25. RF Smith Chart](./charts/specialized-and-engineering#25-rf-smith-chart)
+
+Normalized impedance, admittance, and complex reflection coefficient (`Γ`) RF traces.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Funnel Chart](/showcase/funnel.png)](./charts/specialized-and-engineering#26-funnel-conversion-chart)
+
+### [26. Funnel Chart](./charts/specialized-and-engineering#26-funnel-conversion-chart)
+
+Smooth trapezoid or stepped conversion-pipeline drop-off charts.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Doughnut Chart](/showcase/doughnut.png)](./charts/pie-and-doughnut)
+
+### [27. Annular Doughnut](./charts/pie-and-doughnut)
+
+Dedicated annular cutout mode with outer leader lines, percentages, and 3D depth.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Composite Chart](/showcase/composite.png)](./charts/composite-overlays)
+
+### [28. Composite Multi-Layer Overlay](./charts/composite-overlays)
+
+Combine multiple charts onto shared primary & secondary Y-axes with per-layer visibility toggling.
 
 </div>
 

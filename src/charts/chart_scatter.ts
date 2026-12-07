@@ -1,3 +1,9 @@
+/**
+ * @file src/charts/chart_scatter.ts
+ * @description Multi-cluster 2D/3D scatter plot (`ScatterChart`) with optional 3D floor drop-stems.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 import { ChartBase } from "../core/chart_base.js";
 import type { ChartplusRuntime } from "../core/runtime.js";

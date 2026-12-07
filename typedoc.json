@@ -1,0 +1,34 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/index.ts"],
+  "out": "docs/public/typedoc",
+  "name": "ChartplusJS Technical API Reference (v0.1.8)",
+  "readme": "none",
+  "includeVersion": true,
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "sort": ["source-order"],
+  "blockTags": [
+    "@file",
+    "@description",
+    "@author",
+    "@license",
+    "@param",
+    "@returns",
+    "@remarks",
+    "@example",
+    "@deprecated",
+    "@see"
+  ],
+  "customCss": "docs/.vitepress/typedoc-custom.css",
+  "favicon": "docs/public/logo.png",
+  "navigationLinks": {
+    "← User Docs": "/chartplusjs/",
+    "Charts (28)": "/chartplusjs/charts/line-and-area",
+    "GitHub": "https://github.com/Magpiny/chartplusjs"
+  },
+  "sidebarLinks": {
+    "← Back to User Guide": "/chartplusjs/guide/getting-started",
+    "Contributor Architecture": "/chartplusjs/contributing/architecture"
+  }
+}

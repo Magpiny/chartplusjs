@@ -1,3 +1,9 @@
+/**
+ * @file src/charts/chart_column.ts
+ * @description Grouped and stacked vertical column (`ColumnChart`) and horizontal bar (`BarChart`) kernels.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 import { ChartBase } from "../core/chart_base.js";
 import type { ChartplusRuntime } from "../core/runtime.js";

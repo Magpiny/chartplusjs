@@ -1,3 +1,10 @@
+/**
+ * @file src/charts/chart_histogram.ts
+ * @description Statistical distribution histogram (`HistogramChart`) supporting Sturges, Scott,
+ *              Freedman-Diaconis, and fixed-count binning with count/probability/density scaling.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 import { LayoutIdx } from "../abi/layout-indices.js";
 import { ChartBase } from "../core/chart_base.js";

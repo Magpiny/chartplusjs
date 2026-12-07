@@ -1,4 +1,10 @@
-// src/charts/chart_line.ts
+/**
+ * @file src/charts/chart_line.ts
+ * @description Multi-series 2D/3D Line & Area chart (`LineChart`) and lock-free SPSC
+ *              real-time streaming chart (`LiveTelemetryChart`).
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import { LayoutIdx } from "../abi/layout-indices.js";

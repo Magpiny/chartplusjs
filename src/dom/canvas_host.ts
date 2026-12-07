@@ -1,4 +1,10 @@
-// src/dom/canvas_host.ts
+/**
+ * @file src/dom/canvas_host.ts
+ * @description Reactive HTML `<canvas>` host with `ResizeObserver` HiDPI sizing,
+ *              `requestAnimationFrame` coalescing, hover crosshairs, and legend hit-testing.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ChartBase } from "../core/chart_base.js";

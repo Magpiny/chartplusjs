@@ -1,9 +1,16 @@
-// src/core/telemetry-queue.ts
+/**
+ * @file src/core/telemetry-queue.ts
+ * @description Lock-free C++23 SPSC telemetry queue and fixed-capacity circular `RingBuffer`
+ *              wrappers with deterministic cleanup and `FinalizationRegistry` safety nets.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import { LayoutIdx } from "../abi/layout-indices.js";
 import { CpOverflowPolicy, CpStatus } from "../types/enums.js";
 import type { DataPoint2D, Point2DInput } from "../types/common.js";
+import { registerNativeFinalizer, unregisterNativeFinalizer } from "./finalizer.js";
 import type { ChartplusRuntime } from "./runtime.js";
 
 /** Lock-free Single-Producer Single-Consumer (SPSC) telemetry queue backed by C++23. */
@@ -13,11 +20,15 @@ export class SpscTelemetryQueue implements Disposable {
 
     public constructor(runtime: ChartplusRuntime, capacity = 4096) {
         this.runtime = runtime;
-        this.handle = runtime.withScratch((arena) => {
+        const handle = runtime.withScratch((arena) => {
             const outPtr = arena.alloc(4, 4);
             const status = runtime.exports._CpSpscQueueCreate(capacity, outPtr);
             runtime.checkStatus(status, "CpSpscQueueCreate");
             return runtime.exports.HEAPU32[outPtr >> 2]!;
+        });
+        this.handle = handle;
+        registerNativeFinalizer(this, () => {
+            runtime.exports._CpSpscQueueDestroy(handle);
         });
     }
 
@@ -37,7 +48,7 @@ export class SpscTelemetryQueue implements Disposable {
         return this.runtime.withScratch((arena) => {
             const ptPtr = arena.writePoint2D(pt);
             const status = this.runtime.exports._CpSpscQueueTryPush(h, ptPtr);
-            if (status === CpStatus.BUFFER_FULL) {
+            if (status === (CpStatus.BUFFER_FULL as number)) {
                 return false;
             }
             this.runtime.checkStatus(status, "CpSpscQueueTryPush");
@@ -73,7 +84,7 @@ export class SpscTelemetryQueue implements Disposable {
         return this.runtime.withScratch((arena) => {
             const outPtr = arena.alloc(this.runtime.layout[LayoutIdx.SIZE_DATA_POINT_2D]!, 8);
             const status = this.runtime.exports._CpSpscQueueTryPop(h, outPtr);
-            if (status === CpStatus.BUFFER_EMPTY) {
+            if (status === (CpStatus.BUFFER_EMPTY as number)) {
                 return null;
             }
             this.runtime.checkStatus(status, "CpSpscQueueTryPop");
@@ -131,6 +142,7 @@ export class SpscTelemetryQueue implements Disposable {
 
     public destroy(): void {
         if (this.handle !== 0) {
+            unregisterNativeFinalizer(this);
             this.runtime.exports._CpSpscQueueDestroy(this.handle);
             this.handle = 0;
         }
@@ -156,11 +168,15 @@ export class RingBuffer implements Disposable {
         policy: CpOverflowPolicy = CpOverflowPolicy.OVERWRITE_OLDEST,
     ) {
         this.runtime = runtime;
-        this.handle = runtime.withScratch((arena) => {
+        const handle = runtime.withScratch((arena) => {
             const outPtr = arena.alloc(4, 4);
             const status = runtime.exports._CpRingBufferCreate(capacity, policy, outPtr);
             runtime.checkStatus(status, "CpRingBufferCreate");
             return runtime.exports.HEAPU32[outPtr >> 2]!;
+        });
+        this.handle = handle;
+        registerNativeFinalizer(this, () => {
+            runtime.exports._CpRingBufferDestroy(handle);
         });
     }
 
@@ -180,7 +196,7 @@ export class RingBuffer implements Disposable {
         return this.runtime.withScratch((arena) => {
             const ptPtr = arena.writePoint2D(pt);
             const status = this.runtime.exports._CpRingBufferTryPush(h, ptPtr);
-            if (status === CpStatus.BUFFER_FULL) {
+            if (status === (CpStatus.BUFFER_FULL as number)) {
                 return false;
             }
             this.runtime.checkStatus(status, "CpRingBufferTryPush");
@@ -224,6 +240,7 @@ export class RingBuffer implements Disposable {
 
     public destroy(): void {
         if (this.handle !== 0) {
+            unregisterNativeFinalizer(this);
             this.runtime.exports._CpRingBufferDestroy(this.handle);
             this.handle = 0;
         }

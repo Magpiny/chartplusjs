@@ -1,4 +1,10 @@
-// src/charts/marshaling.ts
+/**
+ * @file src/charts/marshaling.ts
+ * @description Zero-GC C ABI struct marshaling helpers for the core 10 chart series specs
+ *              and options, writing strictly via introspected `LayoutIdx` offsets.
+ * @author Magpiny <magpinytech@gmail.com>
+ * @license Apache-2.0
+ */
 // SPDX-License-Identifier: Apache-2.0
 
 import {

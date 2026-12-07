@@ -5,6 +5,7 @@
 [![Coverage](https://img.shields.io/badge/coverage-68%25%20overall%20%7C%2087%25%20charts-22c55e)](https://github.com/Magpiny/chartplusjs/actions/workflows/ci.yml)
 [![User & Technical Docs](https://img.shields.io/badge/docs-magpiny.github.io%2Fchartplusjs-0b1d3a)](https://magpiny.github.io/chartplusjs/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-38bdf8)](./LICENSE)
+[![Socket Badge](https://badge.socket.dev/npm/package/chartplusjs/0.1.8)](https://badge.socket.dev/npm/package/chartplusjs/0.1.8)
 
 **Charts that stay silky smooth — whether you are plotting 12 monthly sales numbers or 100,000 live sensor readings.**
 

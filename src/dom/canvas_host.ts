@@ -199,6 +199,7 @@ export class ChartCanvasHost implements Disposable {
         }
 
         if (this.hoverCrosshair) {
+            this.canvas.style.cursor = "crosshair";
             this.canvas.addEventListener("pointermove", this.handlePointerMove);
             this.canvas.addEventListener("pointerleave", this.handlePointerLeave);
         }
@@ -218,9 +219,11 @@ export class ChartCanvasHost implements Disposable {
             return;
         }
         const rect = this.canvas.getBoundingClientRect();
+        const scaleX = rect.width > 0 ? this.cssWidth / rect.width : 1;
+        const scaleY = rect.height > 0 ? this.cssHeight / rect.height : 1;
         const cursor: ScreenPoint = {
-            x: ev.clientX - rect.left,
-            y: ev.clientY - rect.top,
+            x: (ev.clientX - rect.left) * scaleX,
+            y: (ev.clientY - rect.top) * scaleY,
         };
         const viewport: Viewport = {
             width: this.cssWidth,
@@ -239,7 +242,10 @@ export class ChartCanvasHost implements Disposable {
             }
         }
 
-        const readoutText = this.formatHoverReadout?.(hit, cursor);
+        const readoutText =
+            this.formatHoverReadout !== undefined
+                ? this.formatHoverReadout(hit, cursor)
+                : this.formatDefaultReadout(hit, cursor);
         this.chart.setHoverOverlay({
             active: true,
             cursorPos: hit ? hit.screenPoint : cursor,
@@ -285,6 +291,33 @@ export class ChartCanvasHost implements Disposable {
             }
         }
     };
+
+    private formatDefaultReadout(hit: LineHitResult | null, cursor: ScreenPoint): string | undefined {
+        if (hit !== null) {
+            return `X: ${hit.dataPoint.x.toFixed(2)}, Y: ${hit.dataPoint.y.toFixed(2)}`;
+        }
+        try {
+            const bounds = this.chart.getPrimaryDataBounds();
+            if (bounds !== null) {
+                const vp = this.chart.runtime.resolveViewport({
+                    width: this.cssWidth,
+                    height: this.cssHeight,
+                });
+                const plotW = Math.max(1, vp.width - vp.left - vp.right);
+                const plotH = Math.max(1, vp.height - vp.top - vp.bottom);
+                const tx = Math.min(1, Math.max(0, (cursor.x - vp.left) / plotW));
+                const ty = Math.min(1, Math.max(0, 1 - (cursor.y - vp.top) / plotH));
+                const dataX = bounds.minX + tx * (bounds.maxX - bounds.minX);
+                const dataY = bounds.minY + ty * (bounds.maxY - bounds.minY);
+                if (Number.isFinite(dataX) && Number.isFinite(dataY)) {
+                    return `X: ${dataX.toFixed(2)}, Y: ${dataY.toFixed(2)}`;
+                }
+            }
+        } catch {
+            // Chart may not expose primary Cartesian bounds (e.g., radial charts).
+        }
+        return undefined;
+    }
 
     private drawHoverHighlight(hit: LineHitResult): void {
         const ctx = this.canvas.getContext("2d");

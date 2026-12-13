@@ -18,9 +18,33 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
     return copy.buffer;
 }
 
+const MAX_EXPORT_SCALE = 8;
+const MAX_CANVAS_EXPORT_DIM = 16384;
+const MAX_FILENAME_LENGTH = 200;
+
 function sanitizeFilename(filename: string, fallback: string): string {
-    // Strip path separators and control characters to keep downloaded names safe.
-    const cleaned = filename.replace(/[/\\:*?"<>|]/g, "_").trim();
+    // Strip ASCII control characters, path separators, reserved characters, and leading dots.
+    let cleaned = "";
+    for (let i = 0; i < filename.length; ++i) {
+        const code = filename.charCodeAt(i);
+        if (code < 0x20 || code === 0x7f) {
+            continue;
+        }
+        const ch = filename[i]!;
+        cleaned +=
+            ch === "/" ||
+            ch === "\\" ||
+            ch === ":" ||
+            ch === "*" ||
+            ch === "?" ||
+            ch === '"' ||
+            ch === "<" ||
+            ch === ">" ||
+            ch === "|"
+                ? "_"
+                : ch;
+    }
+    cleaned = cleaned.replace(/^\.+/, "").trim().slice(0, MAX_FILENAME_LENGTH);
     return cleaned.length > 0 ? cleaned : fallback;
 }
 
@@ -35,12 +59,15 @@ function triggerBrowserDownload(blob: Blob, filename: string, fallbackName: stri
     link.rel = "noopener";
     link.style.display = "none";
     document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    // Delay revocation slightly for Safari and Firefox download reliability.
-    setTimeout(() => {
-        URL.revokeObjectURL(objectUrl);
-    }, 1000);
+    try {
+        link.click();
+    } finally {
+        document.body.removeChild(link);
+        // Delay revocation slightly for Safari and Firefox download reliability.
+        setTimeout(() => {
+            URL.revokeObjectURL(objectUrl);
+        }, 1000);
+    }
 }
 
 /**
@@ -58,11 +85,14 @@ async function renderBrowserPngBlob(
         const safeVp = chart.runtime.resolveViewport(viewport);
         const scale =
             typeof options?.scale === "number" && Number.isFinite(options.scale) && options.scale > 0
-                ? options.scale
+                ? Math.min(options.scale, MAX_EXPORT_SCALE)
                 : 1;
         const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(safeVp.width * scale));
-        canvas.height = Math.max(1, Math.round(safeVp.height * scale));
+        canvas.width = Math.min(MAX_CANVAS_EXPORT_DIM, Math.max(1, Math.round(safeVp.width * scale)));
+        canvas.height = Math.min(
+            MAX_CANVAS_EXPORT_DIM,
+            Math.max(1, Math.round(safeVp.height * scale)),
+        );
 
         const ctx = canvas.getContext("2d");
         if (ctx) {

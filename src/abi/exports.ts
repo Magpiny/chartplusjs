@@ -1,7 +1,7 @@
 /**
  * @file src/abi/exports.ts
  * @description TypeScript declarations for the compiled Emscripten WebAssembly C ABI
- *              exports produced by `chartplus_wasm` (v0.1.8, 28 charts + SVG/PDF/PNG export).
+ *              exports produced by `chartplus_wasm` (v1.9.2, 30 charts + SVG/PDF/PNG export).
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
  */
@@ -77,6 +77,8 @@ export interface ChartplusWasmExports {
     // Polymorphic ChartBase operations
     _CpChartDestroy(chart: number): void;
     _CpChartGetType(chart: number, outTypePtr: number): number;
+    _CpChartHasCartesianAxes(chart: number, outHasAxesPtr: number): number;
+    _CpChartSetLegendItemVisible(chart: number, itemIdx: number, visible: number): number;
     _CpChartSetConfig(chart: number, configPtr: number): number;
     _CpChartSetHoverOverlay(chart: number, overlayPtr: number): number;
     _CpChartClearHoverOverlay(chart: number): number;
@@ -431,6 +433,38 @@ export interface ChartplusWasmExports {
         visible: number,
     ): number;
     _CpChartCompositeClearLayers(composite: number): number;
+    _CpChartWindRoseCreate(
+        configPtr: number,
+        sectorCount: number,
+        calmRadiusRatio: number,
+        outChartPtr: number,
+    ): number;
+    _CpWasmWindRoseAddBand(
+        chart: number,
+        namePtr: number,
+        sectorValuesPtr: number,
+        count: number,
+        hasColor: number,
+        packedRgba: number,
+        outBandIdxPtr: number,
+    ): number;
+    _CpChartSunburstCreate(
+        configPtr: number,
+        innerRadiusRatio: number,
+        showLabels: number,
+        outChartPtr: number,
+    ): number;
+    _CpWasmSunburstAddNode(
+        chart: number,
+        nodeIdPtr: number,
+        parentIdPtr: number,
+        labelPtr: number,
+        value: number,
+        hasColor: number,
+        packedRgba: number,
+        outNodeIdxPtr: number,
+    ): number;
+    _CpChartSunburstSetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
 
     // WASM struct-return & ABI introspection bridge
     _CpWasmGetAbiVersion(outVersionPtr: number): void;

@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: "ChartplusJS"
-  text: "28 Fast 2D/3D Charts + SVG, PNG & PDF Export"
+  text: "30 Fast 2D/3D Charts + SVG, PNG & PDF Export"
   tagline: "Built with C++23 & WebAssembly so your dashboards stay silky smooth from 10 points to 100,000+ live readings — with zero runtime dependencies."
   image:
     src: /logo.png
@@ -16,7 +16,7 @@ hero:
       text: Live Playground
       link: /playground
     - theme: alt
-      text: Explore All 28 Charts
+      text: Explore All 30 Charts
       link: /charts/line-and-area
     - theme: alt
       text: Technical API Docs (TypeDoc)
@@ -24,8 +24,8 @@ hero:
       target: _self
 
 features:
-  - title: 28 Scientific, Financial & Business Charts
-    details: Line & Area, Scatter, Column, Bar, Combo, Candlestick, Heikin-Ashi, Renko, Kagi, Volume Profile, Pie, Doughnut, Heatmap, Histogram, Box & Whisker, Violin, Bubble, Contour, Error Bar, Horizon, Radar, Gantt, Waterfall, Polar, Smith, Funnel, Live Telemetry, and Composite Overlays.
+  - title: 30 Scientific, Financial & Business Charts
+    details: Line & Area, Scatter, Column, Bar, Combo, Candlestick, Heikin-Ashi, Renko, Kagi, Volume Profile, Pie, Doughnut, Heatmap, Histogram, Box & Whisker, Violin, Bubble, Contour, Error Bar, Horizon, Radar, Gantt, Waterfall, Polar, Smith, Funnel, Wind Rose, Sunburst, Live Telemetry, and Composite Overlays.
   - title: Built-In SVG, PNG, PDF & Clipboard Export
     details: Export publication-grade vector SVG, multi-page vector PDF reports, Retina PNGs, or copy directly to the clipboard (including Safari) with a single function call.
   - title: 10 kHz+ Real-Time Streaming & Zero-GC Rendering
@@ -59,7 +59,7 @@ deno add npm:chartplusjs
 
 :::
 
-## Complete 28-Chart Visual Gallery
+## Complete 30-Chart Visual Gallery
 
 Click any card below for step-by-step Vite + React + TypeScript + `pnpm` code and options.
 
@@ -281,7 +281,7 @@ Ultra-compact multi-lane folded time-series telemetry for comparing dozens of me
 
 </div>
 
-### Specialized, Engineering & Composite Overlays (21–28)
+### Specialized, Engineering & Composite Overlays (21–30)
 
 <div class="cp-showcase-grid">
 
@@ -347,9 +347,29 @@ Smooth trapezoid or stepped conversion-pipeline drop-off charts.
 
 <div class="cp-showcase-card">
 
+[![Wind Rose Chart](/showcase/wind_rose.png)](./charts/specialized-and-engineering#27-wind-rose-chart)
+
+### [27. Wind Rose](./charts/specialized-and-engineering#27-wind-rose-chart)
+
+Directional stacked-petal wind roses with configurable compass sectors, calm-center ratio, and speed band toggling.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Sunburst Chart](/showcase/sunburst.png)](./charts/specialized-and-engineering#28-sunburst-hierarchical-chart)
+
+### [28. Hierarchical Sunburst](./charts/specialized-and-engineering#28-sunburst-hierarchical-chart)
+
+Concentric hierarchical part-to-whole rings for nested budgets, disk trees, and taxonomies with branch visibility toggling.
+
+</div>
+
+<div class="cp-showcase-card">
+
 [![Doughnut Chart](/showcase/doughnut.png)](./charts/pie-and-doughnut)
 
-### [27. Annular Doughnut](./charts/pie-and-doughnut)
+### [29. Annular Doughnut](./charts/pie-and-doughnut)
 
 Dedicated annular cutout mode with outer leader lines, percentages, and 3D depth.
 
@@ -359,7 +379,7 @@ Dedicated annular cutout mode with outer leader lines, percentages, and 3D depth
 
 [![Composite Chart](/showcase/composite.png)](./charts/composite-overlays)
 
-### [28. Composite Multi-Layer Overlay](./charts/composite-overlays)
+### [30. Composite Multi-Layer Overlay](./charts/composite-overlays)
 
 Combine multiple charts onto shared primary & secondary Y-axes with per-layer visibility toggling.
 

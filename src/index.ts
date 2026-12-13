@@ -1,6 +1,6 @@
 /**
  * @file src/index.ts
- * @description Public entry point for `chartplusjs` (`v0.1.8`): 28 chart classes,
+ * @description Public entry point for `chartplusjs` (`v1.9.2`): 30 chart classes,
  *              `CompositeChart`, native SVG/PDF/PNG exporters, browser download/clipboard
  *              helpers, lock-free telemetry, decimation, and zero-GC Canvas2D rendering.
  * @author Magpiny <magpinytech@gmail.com>

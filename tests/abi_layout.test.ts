@@ -1,7 +1,7 @@
 /**
  * @file tests/abi_layout.test.ts
  * @description Integration test suite verifying the 220-entry wasm32 C ABI layout table,
- *              all 28 chart classes, `CompositeChart`, telemetry queues, decimation,
+ *              all 30 chart classes, `CompositeChart`, telemetry queues, decimation,
  *              and native C++23 SVG, PNG, and PDF export.
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
@@ -53,9 +53,11 @@ import {
     ScatterChart,
     SmithChart,
     SpscTelemetryQueue,
+    SunburstChart,
     ViolinChart,
     VolumeProfileChart,
     WaterfallChart,
+    WindRoseChart,
     computeSeriesStats,
     decimateLttb,
     decimateMinMax,
@@ -65,7 +67,7 @@ import {
     loadChartplus,
 } from "../src/index.js";
 
-describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.1.8)", () => {
+describe("ChartplusJS WebAssembly C ABI & Engine Integration (v1.9.2)", () => {
     it("loads both built ESM (dist/index.js) and CJS (dist/index.cjs) bundles", async () => {
         const esm = await import("../dist/index.js");
         expect(typeof esm.loadChartplus).toBe("function");
@@ -83,8 +85,11 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.1.8)", () => {
 
     it("verifies C++23 ABI struct layout table matches TypeScript LayoutIdx constants", async () => {
         using runtime = await loadChartplus();
+        expect(runtime.abiVersion.major).toBe(1);
+        expect(runtime.abiVersion.minor).toBe(9);
+        expect(runtime.abiVersion.patch).toBe(2);
         expect(runtime.abiVersion.structAbi).toBeGreaterThanOrEqual(1);
-        expect(runtime.versionString).toMatch(/^\d+\.\d+\.\d+$/);
+        expect(runtime.versionString).toBe("1.9.2");
 
         const margins = runtime.getDefaultMargins();
         expect(margins).toEqual({ left: 56, right: 20, top: 24, bottom: 40 });
@@ -306,7 +311,7 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.1.8)", () => {
         expect(stats.maxY).toBeGreaterThan(stats.minY);
     });
 
-    it("validates all 17 extended charts and CompositeChart in v0.1.8", async () => {
+    it("validates all 19 extended charts, circular chart audit, and CompositeChart in v1.9.2", async () => {
         using runtime = await loadChartplus();
         const vp = { width: 800, height: 450 };
 
@@ -385,7 +390,19 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.1.8)", () => {
         ]);
         expect(horizon.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
 
-        // Specialized & Engineering: Radar, Gantt, Waterfall, Polar, Smith, Funnel
+        // Specialized & Engineering: Radar, Gantt, Waterfall, Polar, Smith, Funnel, WindRose, Sunburst
+        using pie = new PieChart(runtime, { title: "Pie" });
+        pie.setSlices([
+            { label: "A", value: 60, exploded: true },
+            { label: "B", value: 40 },
+        ]);
+        expect(pie.hasCartesianAxes()).toBe(false);
+        expect(pie.getPrimaryDataBounds()).toBeNull();
+        const pieSvg = pie.exportSvg(vp);
+        expect(pieSvg).toContain("<svg");
+        expect(pieSvg).not.toContain(">-1.5</text>");
+        expect(pieSvg).not.toContain(">1.5</text>");
+
         using radar = new RadarChart(runtime, { title: "Radar" }, false, 5);
         radar.setAxes([
             { label: "Speed", minValue: 0, maxValue: 100 },
@@ -394,7 +411,12 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.1.8)", () => {
             { label: "Export", minValue: 0, maxValue: 100 },
         ]);
         radar.addSeries("ChartplusJS", [98, 95, 92, 96], { fillArea: true, color: "#38bdf8" });
+        expect(radar.hasCartesianAxes()).toBe(false);
+        expect(radar.getPrimaryDataBounds()).toBeNull();
         expect(radar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        radar.setSeriesVisible(0, false);
+        expect(radar.computeLegendItems(vp)[0]!.visible).toBe(false);
+        radar.setSeriesVisible(0, true);
 
         using gantt = new GanttChart(runtime, { title: "Gantt" }, true);
         gantt.addTask({ label: "WASM Sync", group: "Core", start: 0, end: 3, progress: 1.0 });
@@ -420,7 +442,11 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.1.8)", () => {
             ],
             { closeLoop: true, fillArea: true, color: "#38bdf8" },
         );
+        expect(polar.hasCartesianAxes()).toBe(false);
+        expect(polar.getPrimaryDataBounds()).toBeNull();
         expect(polar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        polar.setSeriesVisible(0, false);
+        expect(polar.computeLegendItems(vp)[0]!.visible).toBe(false);
 
         using smith = new SmithChart(runtime, { title: "Smith" });
         smith.addTrace(
@@ -432,14 +458,51 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.1.8)", () => {
             ],
             { inputMode: CpSmithInputMode.NORMALIZED_IMPEDANCE, showMarkers: true, color: "#38bdf8" },
         );
+        expect(smith.hasCartesianAxes()).toBe(false);
+        expect(smith.getPrimaryDataBounds()).toBeNull();
         expect(smith.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        smith.setTraceVisible(0, false);
+        expect(smith.computeLegendItems(vp)[0]!.visible).toBe(false);
 
         using funnel = new FunnelChart(runtime, { title: "Funnel" }, false);
         funnel
             .addStage({ label: "Visitors", value: 10000 })
             .addStage({ label: "Signups", value: 3200 })
             .addStage({ label: "Customers", value: 840 });
+        expect(funnel.hasCartesianAxes()).toBe(false);
+        expect(funnel.getPrimaryDataBounds()).toBeNull();
         expect(funnel.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        funnel.setStageVisible(1, false);
+        expect(funnel.computeLegendItems(vp)[1]!.visible).toBe(false);
+
+        using windRose = new WindRoseChart(runtime, { title: "Wind Rose" }, 8, 0.08);
+        windRose.addBand("0-10 kt", [4, 3, 2, 1.5, 3.5, 5, 6, 4.5], "#38bdf8");
+        windRose.addBand("10-20 kt", [2, 1, 0.5, 0.5, 1.5, 3, 4, 2]);
+        expect(windRose.chartType).toBe(CpChartType.WIND_ROSE);
+        expect(windRose.hasCartesianAxes()).toBe(false);
+        expect(windRose.getPrimaryDataBounds()).toBeNull();
+        expect(windRose.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(15);
+        windRose.setBandVisible(1, false);
+        expect(windRose.computeLegendItems(vp)[1]!.visible).toBe(false);
+        windRose.setBandVisible(1, true);
+        expect(windRose.exportSvg(vp)).toContain("<svg");
+        expect(() => windRose.addBand("Bad", [1, -2, 3, 4, 5, 6, 7, 8])).toThrow();
+
+        using sunburst = new SunburstChart(runtime, { title: "Sunburst" }, 0.22, true);
+        sunburst.addNode({ id: "compute", label: "Compute", color: "#0ea5e9" });
+        sunburst.addNode({ id: "k8s", parentId: "compute", label: "K8s", value: 45 });
+        sunburst.addNode({ id: "gpu", parentId: "compute", label: "GPU", value: 30 });
+        sunburst.addNode({ id: "storage", label: "Storage", value: 35 });
+        expect(sunburst.chartType).toBe(CpChartType.SUNBURST);
+        expect(sunburst.hasCartesianAxes()).toBe(false);
+        expect(sunburst.getPrimaryDataBounds()).toBeNull();
+        expect(sunburst.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(6);
+        sunburst.setBranchVisible(1, false);
+        expect(sunburst.computeLegendItems(vp)[1]!.visible).toBe(false);
+        sunburst.setNodeVisible(3, true);
+        expect(sunburst.computeLegendItems(vp)[1]!.visible).toBe(true);
+        expect(sunburst.exportSvg(vp)).toContain("<svg");
+        expect(() => sunburst.addNode({ id: "k8s", value: 10 })).toThrow();
 
         // Multi-Layer CompositeChart
         using baseLine = new LineChart(runtime);
@@ -448,6 +511,7 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.1.8)", () => {
             { x: 1, y: 20 },
             { x: 2, y: 18 },
         ]);
+        expect(baseLine.hasCartesianAxes()).toBe(true);
         using overlayLine = new LineChart(runtime);
         overlayLine.addSeries({ name: "Secondary" }, [
             { x: 0, y: 100 },
@@ -462,6 +526,7 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.1.8)", () => {
         const l1 = composite.addLayer(overlayLine, CpCompositeYAxis.SECONDARY);
         expect(l0).toBe(0);
         expect(l1).toBe(1);
+        expect(composite.hasCartesianAxes()).toBe(true);
         expect(composite.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(10);
         composite.setLayerVisible(l1, false);
         expect(composite.exportSvg(vp)).toContain("<svg");

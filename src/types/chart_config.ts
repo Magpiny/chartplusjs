@@ -88,12 +88,30 @@ export interface LiveStreamConfig {
 }
 
 /**
- * Visual and structural configuration shared across all Chartplus chart types
- * (mirrors C ABI `CpChartConfig`).
+ * Visual and structural configuration for non-Cartesian circular and stage charts
+ * (`PieChart`, `RadarChart`, `PolarChart`, `SmithChart`, `FunnelChart`,
+ * `WindRoseChart`, and `SunburstChart`).
  */
-export interface ChartConfig {
+export interface RadialChartConfig {
     readonly title?: string;
     readonly subtitle?: string;
+    readonly showGrid?: boolean;
+    readonly showLegend?: boolean;
+
+    readonly themePreset?: ThemePresetInput;
+    /** Shorthand alias for `themePreset`. */
+    readonly theme?: ThemePresetInput;
+
+    /** Shorthand alias for `projection3d.dimension`. */
+    readonly dimension?: RenderDimensionInput;
+    readonly projection3d?: Extrusion3DConfig;
+}
+
+/**
+ * Visual and structural configuration shared across Cartesian Chartplus chart types
+ * (mirrors C ABI `CpChartConfig`).
+ */
+export interface ChartConfig extends RadialChartConfig {
     readonly xAxisTitle?: string;
     /** Shorthand alias for `xAxisTitle`. */
     readonly xLabel?: string;
@@ -103,22 +121,12 @@ export interface ChartConfig {
     readonly secondaryYAxisTitle?: string;
 
     readonly hasSecondaryYAxis?: boolean;
-    readonly showGrid?: boolean;
-    readonly showLegend?: boolean;
     readonly highlightZeroOrigin?: boolean;
 
     readonly scaleMode?: ChartScaleModeInput;
     readonly liveStreamConfig?: LiveStreamConfig;
     /** Shorthand alias for `liveStreamConfig`. */
     readonly liveStream?: LiveStreamConfig;
-
-    readonly themePreset?: ThemePresetInput;
-    /** Shorthand alias for `themePreset`. */
-    readonly theme?: ThemePresetInput;
-
-    /** Shorthand alias for `projection3d.dimension`. */
-    readonly dimension?: RenderDimensionInput;
-    readonly projection3d?: Extrusion3DConfig;
 
     readonly xAxisConfig?: AxisScaleConfig;
     /** Shorthand alias for `xAxisConfig`. */

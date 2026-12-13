@@ -4,8 +4,8 @@ When building React components, **`ChartCanvasHost`** handles all browser `<canv
 
 - **Responsive HiDPI sizing:** Watches the `<canvas>` with `ResizeObserver` and scales `canvas.width` / `canvas.height` by `window.devicePixelRatio` so lines and typography stay razor-sharp on Retina/4K displays.
 - **Frame coalescing:** Multiple updates in one tick coalesce into a single `requestAnimationFrame` paint via `host.requestRender()`.
-- **Nearest-point hover & C++ tooltips:** Runs C++23 `hitTest` on pointer movement, renders native crosshairs/readout pills, and fires `onHover(hit, cursor)` for React UI cards.
-- **Clickable legends:** Hit-tests wrapped legend swatches via `computeLegendItems` and invokes `onLegendClick(seriesIdx, nextVisible)`.
+- **Nearest-point hover & C++ tooltips:** Runs C++23 `hitTest` on pointer movement, renders native crosshairs/readout pills on Cartesian charts (automatically omitting Cartesian crosshairs on circular/stage charts where `chart.hasCartesianAxes()` is `false`), and fires `onHover(hit, cursor)` for React UI cards.
+- **Zero-config clickable legends:** Hit-tests wrapped legend swatches via `computeLegendItems` and toggles series/slice/band/stage/branch visibility automatically via `chart.setLegendItemVisible(seriesIdx, nextVisible)` — or invokes your custom `onLegendClick(seriesIdx, nextVisible)` override when supplied.
 
 ---
 

@@ -28,6 +28,7 @@ export type RenderableCanvas = CanvasSurface;
 export type Canvas2DContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 const MAX_COLOR_CACHE_SIZE = 512;
+const MAX_FONT_CACHE_SIZE = 64;
 const DASH_SOLID: readonly number[] = [];
 const DASH_DASHED: readonly number[] = [6, 4];
 const DASH_DOTTED: readonly number[] = [2, 3];
@@ -54,6 +55,7 @@ export class Canvas2DRenderer {
     public readonly runtime: ChartplusRuntime;
     private readonly textDecoder = new TextDecoder("utf-8");
     private readonly colorCache = new Map<number, string>();
+    private readonly fontCache = new Map<number, string>();
     private cachedBuffer: ArrayBufferLike | null = null;
     private cachedView: DataView | null = null;
 
@@ -198,6 +200,8 @@ export class Canvas2DRenderer {
             let lastLineWidth = -1;
             let lastDash: CpLineDashStyle = CpLineDashStyle.SOLID;
             let lastFont = "";
+            let lastTextAlign: CpTextAlign | -1 = -1;
+            let lastTextBaseline: CpTextBaseline | -1 = -1;
 
             const setFill = (css: string): void => {
                 if (css !== lastFill) {
@@ -279,6 +283,8 @@ export class Canvas2DRenderer {
                             lastLineWidth = -1;
                             lastDash = CpLineDashStyle.SOLID;
                             lastFont = "";
+                            lastTextAlign = -1;
+                            lastTextBaseline = -1;
                         }
                         break;
                     }
@@ -370,8 +376,8 @@ export class Canvas2DRenderer {
                     case CpDrawCommandType.DRAW_ARC_SECTOR: {
                         const cx = view.getFloat64(p, true);
                         const cy = view.getFloat64(p + 8, true);
-                        const innerR = view.getFloat64(p + this.offArcInnerR, true);
-                        const outerR = view.getFloat64(p + this.offArcOuterR, true);
+                        const innerR = Math.max(0, view.getFloat64(p + this.offArcInnerR, true));
+                        const outerR = Math.max(0, view.getFloat64(p + this.offArcOuterR, true));
                         const startRad = view.getFloat64(p + this.offArcStartRad, true);
                         const sweepRad = view.getFloat64(p + this.offArcSweepRad, true);
                         const endRad = startRad + sweepRad;
@@ -413,26 +419,35 @@ export class Canvas2DRenderer {
                         const rotationDeg = view.getFloat64(p + this.offTextRotation, true);
 
                         const start = buf.textArenaPtr + textOffset;
+                        if (start + textLen > heapU8.byteLength) {
+                            break;
+                        }
                         const label = this.textDecoder.decode(heapU8.subarray(start, start + textLen));
 
-                        const fontCss = `${fontPt.toFixed(1)}px Inter, system-ui, -apple-system, sans-serif`;
+                        const fontCss = this.getFontCss(fontPt);
                         if (fontCss !== lastFont) {
                             ctx.font = fontCss;
                             lastFont = fontCss;
                         }
                         setFill(this.readRgba(view, p + this.offTextColor));
-                        ctx.textAlign =
-                            align === CpTextAlign.CENTER
-                                ? "center"
-                                : align === CpTextAlign.RIGHT
-                                  ? "right"
-                                  : "left";
-                        ctx.textBaseline =
-                            baseline === CpTextBaseline.MIDDLE
-                                ? "middle"
-                                : baseline === CpTextBaseline.BOTTOM
-                                  ? "bottom"
-                                  : "top";
+                        if (align !== lastTextAlign) {
+                            ctx.textAlign =
+                                align === CpTextAlign.CENTER
+                                    ? "center"
+                                    : align === CpTextAlign.RIGHT
+                                      ? "right"
+                                      : "left";
+                            lastTextAlign = align;
+                        }
+                        if (baseline !== lastTextBaseline) {
+                            ctx.textBaseline =
+                                baseline === CpTextBaseline.MIDDLE
+                                    ? "middle"
+                                    : baseline === CpTextBaseline.BOTTOM
+                                      ? "bottom"
+                                      : "top";
+                            lastTextBaseline = baseline;
+                        }
 
                         if (Math.abs(rotationDeg) > 1e-3) {
                             ctx.save();
@@ -465,6 +480,20 @@ export class Canvas2DRenderer {
             this.cachedView = new DataView(heapU8.buffer, heapU8.byteOffset, heapU8.byteLength);
         }
         return this.cachedView;
+    }
+
+    private getFontCss(fontPt: number): string {
+        const key = Math.round(fontPt * 10);
+        const cached = this.fontCache.get(key);
+        if (cached !== undefined) {
+            return cached;
+        }
+        const css = `${(key / 10).toFixed(1)}px Inter, system-ui, -apple-system, sans-serif`;
+        if (this.fontCache.size >= MAX_FONT_CACHE_SIZE) {
+            this.fontCache.clear();
+        }
+        this.fontCache.set(key, css);
+        return css;
     }
 
     private readRgba(view: DataView, ptr: number): string {

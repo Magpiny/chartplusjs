@@ -63,8 +63,8 @@ export class ScratchArena {
             }
             if (this.capacity > MAX_RETAINED_SCRATCH_BYTES && this.basePtr !== 0) {
                 this.exports._free(this.basePtr);
-                this.capacity = DEFAULT_SCRATCH_BYTES;
-                this.basePtr = this.exports._malloc(this.capacity);
+                this.basePtr = this.exports._malloc(DEFAULT_SCRATCH_BYTES);
+                this.capacity = this.basePtr !== 0 ? DEFAULT_SCRATCH_BYTES : 0;
             }
         }
     }
@@ -77,10 +77,16 @@ export class ScratchArena {
      * @returns Pointer offset inside WebAssembly linear memory.
      */
     public alloc(bytes: number, alignment = 8): number {
-        const size = Math.max(bytes, 1);
+        if (!Number.isFinite(bytes) || bytes < 0 || bytes > 0x3fffffff) {
+            throw new RangeError(`Invalid Wasm scratch allocation size: ${bytes}`);
+        }
+        const size = Math.max(Math.trunc(bytes), 1);
         let aligned = (this.offset + (alignment - 1)) & ~(alignment - 1);
-        if (aligned + size > this.capacity) {
+        if (aligned + size > this.capacity || this.basePtr === 0) {
             const nextCap = Math.max(this.capacity * 2, aligned + size + 4096);
+            if (nextCap > 0x7fffffff) {
+                throw new RangeError(`Wasm scratch allocation overflow: ${nextCap} bytes.`);
+            }
             const nextPtr = this.exports._malloc(nextCap);
             if (nextPtr === 0) {
                 throw new Error(`Out of Wasm memory allocating ${nextCap} bytes.`);

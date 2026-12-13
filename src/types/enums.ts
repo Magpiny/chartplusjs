@@ -1,6 +1,6 @@
 /**
  * @file src/types/enums.ts
- * @description C FFI enum definitions mirroring the Chartplus C++23 engine (`v0.1.8`).
+ * @description C FFI enum definitions mirroring the Chartplus C++23 engine (`v1.9.2`).
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
  */
@@ -104,7 +104,7 @@ export enum CpLiveWindowMode {
     PAGED_SWEEP = 2,
 }
 
-/** Runtime chart kernel identifier for all 26 native C++ kernels (28 chart experiences). */
+/** Runtime chart kernel identifier for all 28 native C++ kernels (30 chart experiences). */
 export enum CpChartType {
     LINE = 0,
     SCATTER = 1,
@@ -132,6 +132,8 @@ export enum CpChartType {
     SMITH = 23,
     FUNNEL = 24,
     COMPOSITE = 25,
+    WIND_ROSE = 26,
+    SUNBURST = 27,
 }
 
 /** C++23 decimation algorithm applied when series exceed `maxRenderPoints`. */

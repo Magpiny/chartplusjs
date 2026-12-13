@@ -6,7 +6,7 @@
   <span class="cp-pill">HiDPI PNG & Safari-Safe Clipboard</span>
 </div>
 
-Every ChartplusJS chart — all 28 of them — can be exported directly from WebAssembly into **vector SVG**, **vector PDF** (single-page or multi-page reports), **Retina PNG**, or copied straight to the user's **clipboard**, with zero external libraries or server round-trips.
+Every ChartplusJS chart — all 30 of them — can be exported directly from WebAssembly into **vector SVG**, **vector PDF** (single-page or multi-page reports), **Retina PNG**, or copied straight to the user's **clipboard**, with zero external libraries or server round-trips.
 
 ---
 

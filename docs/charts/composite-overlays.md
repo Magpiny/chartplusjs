@@ -1,4 +1,4 @@
-# 27–28. Multi-Layer Composite Overlays (`CompositeChart`)
+# 29–30. Multi-Layer Composite Overlays (`CompositeChart`)
 
 <div class="cp-badge-row">
   <span class="cp-pill">Vite + React + TypeScript + pnpm</span>

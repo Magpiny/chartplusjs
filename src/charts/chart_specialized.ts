@@ -2,7 +2,7 @@
  * @file src/charts/chart_specialized.ts
  * @description Specialized engineering, radial, planning, and conversion chart kernels:
  *              `RadarChart`, `GanttChart`, `WaterfallChart`, `PolarChart`, `SmithChart`,
- *              and `FunnelChart`.
+ *              `FunnelChart`, `WindRoseChart`, and `SunburstChart`.
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
  */
@@ -11,7 +11,7 @@
 import { LayoutIdx } from "../abi/layout-indices.js";
 import { ChartBase } from "../core/chart_base.js";
 import { type ChartplusRuntime, packRgba } from "../core/runtime.js";
-import type { ChartConfig } from "../types/chart_config.js";
+import type { ChartConfig, RadialChartConfig } from "../types/chart_config.js";
 import type { ColorInput } from "../types/common.js";
 import { CpSmithInputMode, CpWaterfallStepKind } from "../types/enums.js";
 import type {
@@ -20,12 +20,13 @@ import type {
     PolarPoint,
     RadarAxisSpec,
     SmithPoint,
+    SunburstNodeSpec,
     WaterfallStepSpec,
 } from "../types/series_extended.js";
 
 function createHandle(
     runtime: ChartplusRuntime,
-    config: ChartConfig | undefined,
+    config: ChartConfig | RadialChartConfig | undefined,
     createFn: (cfgPtr: number, outPtr: number) => number,
     context: string,
 ): number {
@@ -45,7 +46,7 @@ export class RadarChart extends ChartBase {
     /** Creates a new `RadarChart`. */
     public constructor(
         runtime: ChartplusRuntime,
-        config?: ChartConfig,
+        config?: RadialChartConfig,
         circleGrid = false,
         ringCount = 5,
     ) {
@@ -107,6 +108,11 @@ export class RadarChart extends ChartBase {
             this.runtime.checkStatus(status, "CpWasmRadarAddSeries");
             return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
         });
+    }
+
+    /** Toggles visibility of a radar polygon series by index. */
+    public setSeriesVisible(seriesIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(seriesIdx, visible);
     }
 }
 
@@ -195,7 +201,7 @@ export class PolarChart extends ChartBase {
     /** Creates a new `PolarChart`. */
     public constructor(
         runtime: ChartplusRuntime,
-        config?: ChartConfig,
+        config?: RadialChartConfig,
         useRadians = false,
         clockwise = false,
     ) {
@@ -253,6 +259,11 @@ export class PolarChart extends ChartBase {
             return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
         });
     }
+
+    /** Toggles visibility of a polar series by index. */
+    public setSeriesVisible(seriesIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(seriesIdx, visible);
+    }
 }
 
 /**
@@ -261,7 +272,7 @@ export class PolarChart extends ChartBase {
  */
 export class SmithChart extends ChartBase {
     /** Creates a new `SmithChart`. */
-    public constructor(runtime: ChartplusRuntime, config?: ChartConfig) {
+    public constructor(runtime: ChartplusRuntime, config?: RadialChartConfig) {
         super(
             runtime,
             createHandle(
@@ -310,6 +321,11 @@ export class SmithChart extends ChartBase {
             return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
         });
     }
+
+    /** Toggles visibility of an RF trace by index. */
+    public setTraceVisible(traceIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(traceIdx, visible);
+    }
 }
 
 /**
@@ -317,7 +333,7 @@ export class SmithChart extends ChartBase {
  */
 export class FunnelChart extends ChartBase {
     /** Creates a new `FunnelChart`. */
-    public constructor(runtime: ChartplusRuntime, config?: ChartConfig, stepped = false) {
+    public constructor(runtime: ChartplusRuntime, config?: RadialChartConfig, stepped = false) {
         super(
             runtime,
             createHandle(
@@ -344,5 +360,137 @@ export class FunnelChart extends ChartBase {
             this.runtime.checkStatus(status, "CpWasmFunnelAddStage");
         });
         return this;
+    }
+
+    /** Toggles visibility of a funnel stage by index. */
+    public setStageVisible(stageIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(stageIdx, visible);
+    }
+}
+
+/**
+ * Directional stacked-petal Wind Rose chart for meteorology, oceanography, and directional
+ * frequency/intensity distributions across compass sectors.
+ */
+export class WindRoseChart extends ChartBase {
+    /** Creates a new `WindRoseChart`. */
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: RadialChartConfig,
+        sectorCount = 16,
+        calmRadiusRatio = 0.08,
+    ) {
+        super(
+            runtime,
+            createHandle(
+                runtime,
+                config,
+                (cfgPtr, outPtr) =>
+                    runtime.exports._CpChartWindRoseCreate(
+                        cfgPtr,
+                        sectorCount,
+                        calmRadiusRatio,
+                        outPtr,
+                    ),
+                "CpChartWindRoseCreate",
+            ),
+        );
+    }
+
+    /** Adds a speed/intensity band across all compass sectors and returns its band index. */
+    public addBand(
+        name: string,
+        sectorValues: readonly number[] | Float64Array,
+        color?: ColorInput,
+    ): number {
+        return this.runtime.withScratch((arena) => {
+            const namePtr = arena.writeUtf8(name);
+            const vals = arena.writeFloat64Array(sectorValues);
+            const outIdxPtr = arena.alloc(4, 4);
+            const status = this.runtime.exports._CpWasmWindRoseAddBand(
+                this.rawHandle,
+                namePtr,
+                vals.ptr,
+                vals.count,
+                color !== undefined ? 1 : 0,
+                packRgba(color),
+                outIdxPtr,
+            );
+            this.runtime.checkStatus(status, "CpWasmWindRoseAddBand");
+            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
+        });
+    }
+
+    /** Toggles visibility of a speed/intensity band by index. */
+    public setBandVisible(bandIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(bandIdx, visible);
+    }
+}
+
+/**
+ * Concentric hierarchical Sunburst chart for visualizing nested part-to-whole trees
+ * (e.g., cloud spend, disk usage, portfolio taxonomies, and organizational budgets).
+ */
+export class SunburstChart extends ChartBase {
+    /** Creates a new `SunburstChart`. */
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: RadialChartConfig,
+        innerRadiusRatio = 0.22,
+        showLabels = true,
+    ) {
+        super(
+            runtime,
+            createHandle(
+                runtime,
+                config,
+                (cfgPtr, outPtr) =>
+                    runtime.exports._CpChartSunburstCreate(
+                        cfgPtr,
+                        innerRadiusRatio,
+                        showLabels ? 1 : 0,
+                        outPtr,
+                    ),
+                "CpChartSunburstCreate",
+            ),
+        );
+    }
+
+    /** Adds a node to the hierarchy (`parentId` omitted/empty for top-level roots) and returns its node index. */
+    public addNode(node: SunburstNodeSpec): number {
+        return this.runtime.withScratch((arena) => {
+            const idPtr = arena.writeUtf8(node.id);
+            const parentPtr = arena.writeUtf8(node.parentId ?? "");
+            const labelPtr = arena.writeUtf8(node.label ?? node.id);
+            const outIdxPtr = arena.alloc(4, 4);
+            const status = this.runtime.exports._CpWasmSunburstAddNode(
+                this.rawHandle,
+                idPtr,
+                parentPtr,
+                labelPtr,
+                node.value ?? 0,
+                node.color !== undefined ? 1 : 0,
+                packRgba(node.color),
+                outIdxPtr,
+            );
+            this.runtime.checkStatus(status, "CpWasmSunburstAddNode");
+            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
+        });
+    }
+
+    /** Toggles visibility of a specific node in the hierarchy by its node index. */
+    public setNodeVisible(nodeIdx: number, visible: boolean): this {
+        const status = this.runtime.exports._CpChartSunburstSetNodeVisible(
+            this.rawHandle,
+            nodeIdx,
+            visible ? 1 : 0,
+        );
+        this.runtime.checkStatus(status, "CpChartSunburstSetNodeVisible");
+        return this;
+    }
+
+    /** Toggles visibility of a top-level root branch by its zero-based legend index. */
+    public setBranchVisible(branchIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(branchIdx, visible);
     }
 }

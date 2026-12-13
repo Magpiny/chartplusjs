@@ -9,7 +9,7 @@
 import { LayoutIdx } from "../abi/layout-indices.js";
 import { ChartBase } from "../core/chart_base.js";
 import type { ChartplusRuntime } from "../core/runtime.js";
-import type { ChartConfig } from "../types/chart_config.js";
+import type { RadialChartConfig } from "../types/chart_config.js";
 import type { PieChartOptions, PieSliceSpec } from "../types/series.js";
 import { allocHandle, writePieChartOptions, writePieSliceAt } from "./marshaling.js";
 
@@ -17,7 +17,7 @@ import { allocHandle, writePieChartOptions, writePieSliceAt } from "./marshaling
 export class PieChart extends ChartBase {
     public constructor(
         runtime: ChartplusRuntime,
-        config?: ChartConfig,
+        config?: RadialChartConfig,
         options?: PieChartOptions,
     ) {
         const handle = allocHandle(

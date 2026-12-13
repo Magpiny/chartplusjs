@@ -23,6 +23,7 @@ import type {
     ChartConfig,
     Extrusion3DConfig,
     LiveStreamConfig,
+    RadialChartConfig,
 } from "../types/chart_config.js";
 import type {
     AbiVersion,
@@ -213,26 +214,30 @@ export class ChartplusRuntime implements Disposable {
         u8[ptr + 3] = (c.a ?? 255) & 0xff;
     }
 
-    /** Marshals a `ChartConfig` into a scratch-allocated `CpChartConfig` struct. */
-    public writeChartConfig(arena: ScratchArena, config?: ChartConfig): number {
+    /** Marshals a `ChartConfig` or `RadialChartConfig` into a scratch-allocated `CpChartConfig` struct. */
+    public writeChartConfig(
+        arena: ScratchArena,
+        config?: ChartConfig | RadialChartConfig,
+    ): number {
         const L = this.layout;
         const ptr = arena.zero(L[LayoutIdx.SIZE_CHART_CONFIG]!, 8);
         this.exports._CpWasmDefaultChartConfig(ptr);
         if (!config) {
             return ptr;
         }
+        const cfg = config as ChartConfig;
 
-        const xTitle = config.xAxisTitle ?? config.xLabel;
-        const yTitle = config.yAxisTitle ?? config.yLabel;
+        const xTitle = cfg.xAxisTitle ?? cfg.xLabel;
+        const yTitle = cfg.yAxisTitle ?? cfg.yLabel;
 
         // Allocate UTF-8 strings BEFORE grabbing HEAP views so memory.grow cannot detach them.
-        const titlePtr = config.title !== undefined ? arena.writeUtf8(config.title) : null;
-        const subtitlePtr = config.subtitle !== undefined ? arena.writeUtf8(config.subtitle) : null;
+        const titlePtr = cfg.title !== undefined ? arena.writeUtf8(cfg.title) : null;
+        const subtitlePtr = cfg.subtitle !== undefined ? arena.writeUtf8(cfg.subtitle) : null;
         const xTitlePtr = xTitle !== undefined ? arena.writeUtf8(xTitle) : null;
         const yTitlePtr = yTitle !== undefined ? arena.writeUtf8(yTitle) : null;
         const secYTitlePtr =
-            config.secondaryYAxisTitle !== undefined
-                ? arena.writeUtf8(config.secondaryYAxisTitle)
+            cfg.secondaryYAxisTitle !== undefined
+                ? arena.writeUtf8(cfg.secondaryYAxisTitle)
                 : null;
 
         const u8 = this.exports.HEAPU8;
@@ -246,20 +251,20 @@ export class ChartplusRuntime implements Disposable {
         if (yTitlePtr !== null) u32[(ptr + L[LayoutIdx.OFF_CFG_Y_TITLE]!) >> 2] = yTitlePtr;
         if (secYTitlePtr !== null) u32[(ptr + L[LayoutIdx.OFF_CFG_SEC_Y_TITLE]!) >> 2] = secYTitlePtr;
 
-        if (config.hasSecondaryYAxis !== undefined) {
-            u8[ptr + L[LayoutIdx.OFF_CFG_HAS_SEC_Y]!] = config.hasSecondaryYAxis ? 1 : 0;
+        if (cfg.hasSecondaryYAxis !== undefined) {
+            u8[ptr + L[LayoutIdx.OFF_CFG_HAS_SEC_Y]!] = cfg.hasSecondaryYAxis ? 1 : 0;
         }
-        if (config.showGrid !== undefined) {
-            u8[ptr + L[LayoutIdx.OFF_CFG_SHOW_GRID]!] = config.showGrid ? 1 : 0;
+        if (cfg.showGrid !== undefined) {
+            u8[ptr + L[LayoutIdx.OFF_CFG_SHOW_GRID]!] = cfg.showGrid ? 1 : 0;
         }
-        if (config.showLegend !== undefined) {
-            u8[ptr + L[LayoutIdx.OFF_CFG_SHOW_LEGEND]!] = config.showLegend ? 1 : 0;
+        if (cfg.showLegend !== undefined) {
+            u8[ptr + L[LayoutIdx.OFF_CFG_SHOW_LEGEND]!] = cfg.showLegend ? 1 : 0;
         }
-        if (config.highlightZeroOrigin !== undefined) {
-            u8[ptr + L[LayoutIdx.OFF_CFG_HIGHLIGHT_ZERO]!] = config.highlightZeroOrigin ? 1 : 0;
+        if (cfg.highlightZeroOrigin !== undefined) {
+            u8[ptr + L[LayoutIdx.OFF_CFG_HIGHLIGHT_ZERO]!] = cfg.highlightZeroOrigin ? 1 : 0;
         }
 
-        const rawScale = config.scaleMode;
+        const rawScale = cfg.scaleMode;
         if (rawScale !== undefined) {
             i32[(ptr + L[LayoutIdx.OFF_CFG_SCALE_MODE]!) >> 2] =
                 typeof rawScale === "number"
@@ -269,7 +274,7 @@ export class ChartplusRuntime implements Disposable {
                       : CpChartScaleMode.STATIC_FIT;
         }
 
-        const rawTheme = config.themePreset ?? config.theme;
+        const rawTheme = cfg.themePreset ?? cfg.theme;
         if (rawTheme !== undefined) {
             i32[(ptr + L[LayoutIdx.OFF_CFG_THEME]!) >> 2] =
                 typeof rawTheme === "number"
@@ -283,7 +288,7 @@ export class ChartplusRuntime implements Disposable {
                           : CpThemePreset.MIDNIGHT_PRO;
         }
 
-        const live: LiveStreamConfig | undefined = config.liveStreamConfig ?? config.liveStream;
+        const live: LiveStreamConfig | undefined = cfg.liveStreamConfig ?? cfg.liveStream;
         if (live) {
             const base = ptr + L[LayoutIdx.OFF_CFG_LIVE_STREAM]!;
             if (live.windowMode !== undefined) {
@@ -322,8 +327,8 @@ export class ChartplusRuntime implements Disposable {
             }
         }
 
-        const proj: Extrusion3DConfig | undefined = config.projection3d;
-        const dim = proj?.dimension ?? config.dimension;
+        const proj: Extrusion3DConfig | undefined = cfg.projection3d;
+        const dim = proj?.dimension ?? cfg.dimension;
         if (proj || dim !== undefined) {
             const base = ptr + L[LayoutIdx.OFF_CFG_PROJ_3D]!;
             if (dim !== undefined) {
@@ -348,11 +353,11 @@ export class ChartplusRuntime implements Disposable {
             }
         }
 
-        this.writeAxisConfig(ptr + L[LayoutIdx.OFF_CFG_X_AXIS]!, config.xAxisConfig ?? config.xAxis);
-        this.writeAxisConfig(ptr + L[LayoutIdx.OFF_CFG_Y_AXIS]!, config.yAxisConfig ?? config.yAxis);
+        this.writeAxisConfig(ptr + L[LayoutIdx.OFF_CFG_X_AXIS]!, cfg.xAxisConfig ?? cfg.xAxis);
+        this.writeAxisConfig(ptr + L[LayoutIdx.OFF_CFG_Y_AXIS]!, cfg.yAxisConfig ?? cfg.yAxis);
         this.writeAxisConfig(
             ptr + L[LayoutIdx.OFF_CFG_SEC_Y_AXIS]!,
-            config.secondaryYAxisConfig ?? config.secondaryYAxis,
+            cfg.secondaryYAxisConfig ?? cfg.secondaryYAxis,
         );
 
         return ptr;

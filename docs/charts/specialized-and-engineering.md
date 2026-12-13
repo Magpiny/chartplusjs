@@ -1,4 +1,4 @@
-# 21–26. Specialized & Engineering Charts
+# 21–28. Specialized & Engineering Charts
 
 <div class="cp-badge-row">
   <span class="cp-pill">Vite + React + TypeScript + pnpm</span>
@@ -48,7 +48,7 @@ export function RadarDemo() {
                 { label: "Type Safety", minValue: 0, maxValue: 100 },
             ]);
 
-            chart.addSeries("ChartplusJS v0.1.8", [98, 95, 97, 99, 96], {
+            chart.addSeries("ChartplusJS v1.9.2", [98, 95, 97, 99, 96], {
                 fillArea: true,
                 color: "#38bdf8",
             });
@@ -98,12 +98,12 @@ export function GanttDemo() {
 
             const chart = new GanttChart(
                 runtime,
-                { title: "v0.1.8 Release Schedule", xAxisTitle: "Week", themePreset: CpThemePreset.MIDNIGHT_PRO },
+                { title: "v1.9.2 Release Schedule", xAxisTitle: "Week", themePreset: CpThemePreset.MIDNIGHT_PRO },
                 true, // showProgressFill
             );
 
             chart.addTask({ label: "WASM ABI Sync", group: "Core", start: 0, end: 2, progress: 1.0, color: "#38bdf8" });
-            chart.addTask({ label: "28 Chart Kernels", group: "Core", start: 1.5, end: 4, progress: 1.0, color: "#0ea5e9" });
+            chart.addTask({ label: "30 Chart Kernels", group: "Core", start: 1.5, end: 4, progress: 1.0, color: "#0ea5e9" });
             chart.addTask({ label: "Docs & TypeDoc", group: "DX", start: 3.5, end: 5.5, progress: 0.85, color: "#22c55e" });
             chart.addTask({ label: "npm Publish", group: "Release", start: 6, end: 6, isMilestone: true, color: "#fbbf24" });
 
@@ -364,5 +364,154 @@ export function FunnelDemo() {
     }, []);
 
     return <canvas ref={canvasRef} style={{ width: "100%", height: 440, display: "block" }} />;
+}
+```
+
+---
+
+## 27. Wind Rose Chart
+
+![Wind Rose Chart](/showcase/wind_rose.png)
+
+`WindRoseChart` renders directional stacked-petal distributions across configurable compass sectors (e.g., 8 or 16 sectors) with an optional calm-center cutout, `RadialChartConfig`, and built-in clickable legend toggling (`setBandVisible`).
+
+```tsx
+// File: src/components/WindRoseDemo.tsx
+// Directory: engineering-charts/src/components/
+// Purpose: Plots a 16-sector coastal meteorological wind rose with 3 speed bands.
+
+import { useEffect, useRef } from "react";
+import { ChartCanvasHost, CpThemePreset, WindRoseChart } from "chartplusjs";
+import { getChartplusRuntime } from "../lib/chartplus";
+
+export function WindRoseDemo() {
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        let cleanup: (() => void) | undefined;
+
+        (async () => {
+            const runtime = await getChartplusRuntime();
+            if (cancelled || !canvasRef.current) return;
+
+            const chart = new WindRoseChart(
+                runtime,
+                {
+                    title: "Coastal Station Wind Rose",
+                    subtitle: "Directional frequency (%) across 16 compass sectors",
+                    themePreset: CpThemePreset.MIDNIGHT_PRO,
+                    showLegend: true,
+                },
+                16,   // compass sectors (N, NNE, NE, ...)
+                0.08, // calm center radius ratio
+            );
+
+            chart.addBand(
+                "0–10 kt",
+                [4.2, 3.1, 2.5, 1.8, 2.0, 2.4, 3.6, 5.1, 6.2, 5.4, 4.0, 3.2, 3.8, 4.5, 5.0, 4.6],
+                "#38bdf8",
+            );
+            chart.addBand(
+                "10–20 kt",
+                [2.8, 1.9, 1.2, 0.9, 1.1, 1.5, 2.2, 3.8, 4.9, 4.1, 2.6, 1.8, 2.1, 2.9, 3.4, 3.1],
+                "#22c55e",
+            );
+            chart.addBand(
+                "20+ kt",
+                [1.1, 0.6, 0.3, 0.2, 0.3, 0.4, 0.8, 1.7, 2.4, 1.9, 1.0, 0.5, 0.7, 1.2, 1.5, 1.3],
+                "#f59e0b",
+            );
+
+            // Built-in legend clicking toggles speed bands automatically via setBandVisible()
+            const host = new ChartCanvasHost(canvasRef.current, chart);
+            cleanup = () => {
+                host.dispose();
+                chart.dispose();
+            };
+        })();
+
+        return () => {
+            cancelled = true;
+            cleanup?.();
+        };
+    }, []);
+
+    return <canvas ref={canvasRef} style={{ width: "100%", height: 480, display: "block" }} />;
+}
+```
+
+---
+
+## 28. Sunburst Hierarchical Chart
+
+![Sunburst Hierarchical Chart](/showcase/sunburst.png)
+
+`SunburstChart` visualizes nested part-to-whole hierarchies across concentric rings. Omit `parentId` for top-level root branches, set `parentId` to nest children, and toggle individual nodes (`setNodeVisible`) or root branches (`setBranchVisible`) interactively.
+
+```tsx
+// File: src/components/SunburstDemo.tsx
+// Directory: engineering-charts/src/components/
+// Purpose: Visualizes hierarchical cloud infrastructure spend across 3 levels.
+
+import { useEffect, useRef } from "react";
+import { ChartCanvasHost, CpThemePreset, SunburstChart } from "chartplusjs";
+import { getChartplusRuntime } from "../lib/chartplus";
+
+export function SunburstDemo() {
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        let cleanup: (() => void) | undefined;
+
+        (async () => {
+            const runtime = await getChartplusRuntime();
+            if (cancelled || !canvasRef.current) return;
+
+            const chart = new SunburstChart(
+                runtime,
+                {
+                    title: "Cloud Infrastructure Spend",
+                    subtitle: "Hierarchical breakdown by platform, service & workload",
+                    themePreset: CpThemePreset.MIDNIGHT_PRO,
+                    showLegend: true,
+                },
+                0.22, // inner cutout radius ratio
+                true, // showLabels
+            );
+
+            // Top-level root branches (no parentId)
+            chart.addNode({ id: "compute", label: "Compute", color: "#38bdf8" });
+            chart.addNode({ id: "storage", label: "Storage", color: "#22c55e" });
+            chart.addNode({ id: "network", label: "Network", color: "#f59e0b" });
+
+            // Level 2 & 3 children
+            chart.addNode({ id: "k8s", parentId: "compute", label: "Kubernetes", value: 46 });
+            chart.addNode({ id: "gpu", parentId: "compute", label: "GPU ML", value: 34 });
+            chart.addNode({ id: "serverless", parentId: "compute", label: "Functions", value: 18 });
+
+            chart.addNode({ id: "object", parentId: "storage", label: "Object Store", value: 32 });
+            chart.addNode({ id: "block", parentId: "storage", label: "Block NVMe", value: 24 });
+            chart.addNode({ id: "archive", parentId: "storage", label: "Cold Archive", value: 12 });
+
+            chart.addNode({ id: "cdn", parentId: "network", label: "Edge CDN", value: 22 });
+            chart.addNode({ id: "egress", parentId: "network", label: "Cross-Region", value: 16 });
+
+            // Built-in legend clicking toggles top-level branches via setBranchVisible()
+            const host = new ChartCanvasHost(canvasRef.current, chart);
+            cleanup = () => {
+                host.dispose();
+                chart.dispose();
+            };
+        })();
+
+        return () => {
+            cancelled = true;
+            cleanup?.();
+        };
+    }, []);
+
+    return <canvas ref={canvasRef} style={{ width: "100%", height: 480, display: "block" }} />;
 }
 ```

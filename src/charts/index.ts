@@ -1,6 +1,6 @@
 /**
  * @file src/charts/index.ts
- * @description Barrel re-exporting all 28 ChartplusJS chart kernels and `CompositeChart`.
+ * @description Barrel re-exporting all 30 ChartplusJS chart kernels and `CompositeChart`.
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
  */
@@ -27,7 +27,9 @@ export {
     PolarChart,
     RadarChart,
     SmithChart,
+    SunburstChart,
     WaterfallChart,
+    WindRoseChart,
 } from "./chart_specialized.js";
 export {
     BoxWhiskerChart,

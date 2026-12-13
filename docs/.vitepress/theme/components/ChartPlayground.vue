@@ -1,6 +1,6 @@
 <!--
   @file docs/.vitepress/theme/components/ChartPlayground.vue
-  @description Live interactive 5-chart WebAssembly playground embedded in the
+  @description Live interactive 6-chart WebAssembly playground embedded in the
                ChartplusJS VitePress documentation with real-time data, color,
                theme, 2D/3D controls, and one-click SVG/PNG/PDF/Clipboard export.
   @author Magpiny <magpinytech@gmail.com>
@@ -10,7 +10,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useData, withBase } from "vitepress";
 
-type ChartTab = "line" | "column" | "pie" | "candlestick" | "heatmap";
+type ChartTab = "line" | "column" | "pie" | "candlestick" | "heatmap" | "sunburst";
 type ThemeKey = "midnight-pro" | "clinical-light" | "nordic-slate" | "terminal-amber";
 
 const { isDark } = useData();
@@ -54,6 +54,13 @@ const candleSeed = ref(7);
 const heatmapPalette = ref<"viridis" | "plasma" | "thermal" | "diverging">("viridis");
 const heatmapGridSize = ref(6);
 const heatmapShowValues = ref(true);
+
+// 6. Sunburst controls
+const sunburstInnerRatio = ref(0.22);
+const sunburstShowLabels = ref(true);
+const sunburstComputeVals = ref("46, 34, 18");
+const sunburstStorageVals = ref("32, 24, 12");
+const sunburstNetworkVals = ref("22, 16");
 
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 const loading = ref(true);
@@ -352,6 +359,64 @@ function rebuildChart(): void {
 
             currentChart = chart;
             currentHost = new cp.ChartCanvasHost(canvasEl.value, chart);
+        } else if (activeChart.value === "sunburst") {
+            const chart = new cp.SunburstChart(
+                runtime,
+                {
+                    ...baseConfig,
+                    title: "Hierarchical Cloud Spend Sunburst",
+                    subtitle: "Click any legend branch to toggle visibility live",
+                },
+                sunburstInnerRatio.value,
+                sunburstShowLabels.value,
+            );
+
+            const compute = parseNumberList(sunburstComputeVals.value, [46, 34, 18]).map((v) =>
+                Math.max(0.1, v),
+            );
+            const storage = parseNumberList(sunburstStorageVals.value, [32, 24, 12]).map((v) =>
+                Math.max(0.1, v),
+            );
+            const network = parseNumberList(sunburstNetworkVals.value, [22, 16]).map((v) =>
+                Math.max(0.1, v),
+            );
+
+            chart.addNode({ id: "compute", label: "Compute", color: primaryColor.value });
+            chart.addNode({ id: "storage", label: "Storage", color: secondaryColor.value });
+            chart.addNode({ id: "network", label: "Network", color: "#34d399" });
+
+            const computeLabels = ["Kubernetes", "GPU ML", "Functions", "Batch", "Edge"];
+            compute.forEach((value, idx) => {
+                chart.addNode({
+                    id: `compute_${idx}`,
+                    parentId: "compute",
+                    label: computeLabels[idx] ?? `Node ${idx + 1}`,
+                    value,
+                });
+            });
+
+            const storageLabels = ["Object", "NVMe", "Archive", "Snapshots", "Cache"];
+            storage.forEach((value, idx) => {
+                chart.addNode({
+                    id: `storage_${idx}`,
+                    parentId: "storage",
+                    label: storageLabels[idx] ?? `Tier ${idx + 1}`,
+                    value,
+                });
+            });
+
+            const networkLabels = ["CDN", "Egress", "Ingress", "DNS"];
+            network.forEach((value, idx) => {
+                chart.addNode({
+                    id: `network_${idx}`,
+                    parentId: "network",
+                    label: networkLabels[idx] ?? `Link ${idx + 1}`,
+                    value,
+                });
+            });
+
+            currentChart = chart;
+            currentHost = new cp.ChartCanvasHost(canvasEl.value, chart);
         }
 
         const elapsed = performance.now() - t0;
@@ -427,6 +492,11 @@ function resetDefaults(): void {
     heatmapPalette.value = "viridis";
     heatmapGridSize.value = 6;
     heatmapShowValues.value = true;
+    sunburstInnerRatio.value = 0.22;
+    sunburstShowLabels.value = true;
+    sunburstComputeVals.value = "46, 34, 18";
+    sunburstStorageVals.value = "32, 24, 12";
+    sunburstNetworkVals.value = "22, 16";
     exportStatus.value = "Reset controls to defaults";
 }
 
@@ -483,6 +553,11 @@ watch(
         heatmapPalette,
         heatmapGridSize,
         heatmapShowValues,
+        sunburstInnerRatio,
+        sunburstShowLabels,
+        sunburstComputeVals,
+        sunburstStorageVals,
+        sunburstNetworkVals,
     ],
     () => {
         if (!loading.value) {
@@ -544,6 +619,15 @@ onBeforeUnmount(() => {
                 @click="activeChart = 'heatmap'"
             >
                 5. Matrix Heatmap
+            </button>
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="activeChart === 'sunburst'"
+                :class="['cp-pg-tab', { active: activeChart === 'sunburst' }]"
+                @click="activeChart = 'sunburst'"
+            >
+                6. Sunburst
             </button>
         </div>
 
@@ -674,6 +758,29 @@ onBeforeUnmount(() => {
                     <div class="cp-pg-toggles">
                         <label><input v-model="heatmapShowValues" type="checkbox" /> Cell Values (2D)</label>
                     </div>
+                </template>
+
+                <!-- 6. Sunburst Controls -->
+                <template v-else-if="activeChart === 'sunburst'">
+                    <label class="cp-pg-field">
+                        <span>Inner Cutout: {{ Math.round(sunburstInnerRatio * 100) }}%</span>
+                        <input v-model.number="sunburstInnerRatio" type="range" min="0" max="0.45" step="0.02" />
+                    </label>
+                    <div class="cp-pg-toggles">
+                        <label><input v-model="sunburstShowLabels" type="checkbox" /> Ring Labels</label>
+                    </div>
+                    <label class="cp-pg-field">
+                        <span>Compute Children</span>
+                        <input v-model="sunburstComputeVals" type="text" />
+                    </label>
+                    <label class="cp-pg-field">
+                        <span>Storage Children</span>
+                        <input v-model="sunburstStorageVals" type="text" />
+                    </label>
+                    <label class="cp-pg-field">
+                        <span>Network Children</span>
+                        <input v-model="sunburstNetworkVals" type="text" />
+                    </label>
                 </template>
             </aside>
 

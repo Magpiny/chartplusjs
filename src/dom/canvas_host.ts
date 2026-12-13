@@ -25,13 +25,15 @@ export interface HitTestableChart extends ChartBase {
 export interface ChartCanvasHostOptions {
     /** Enables nearest-point cursor hover tracking and C++ crosshair overlays (default: true). */
     hoverCrosshair?: boolean;
+    /** Enables built-in clickable legend visibility toggling (default: true). */
+    enableLegendToggle?: boolean;
     /** Maximum cursor hit radius in CSS pixels (default: 18). */
     hitRadiusPx?: number;
     /** Optional formatter for the native C++ hover tooltip readout text. */
     formatHoverReadout?: (hit: LineHitResult | null, cursor: ScreenPoint) => string | undefined;
     /** Invoked whenever the hovered sample changes or clears (`null`). */
     onHover?: (hit: LineHitResult | null, cursor: ScreenPoint | null) => void;
-    /** Invoked when the user clicks a legend item (enables legend hit-testing). */
+    /** Optional override invoked when the user clicks a legend item (defaults to `setLegendItemVisible`). */
     onLegendClick?: (seriesIdx: number, nextVisible: boolean) => void;
     /** Invoked right before each frame build (e.g., to flush a `LiveTelemetryChart` queue). */
     onBeforeRender?: () => void;
@@ -53,6 +55,7 @@ export class ChartCanvasHost implements Disposable {
     public readonly frameList: FrameList;
 
     private readonly hoverCrosshair: boolean;
+    private readonly enableLegendToggle: boolean;
     private readonly hitRadiusPx: number;
     private readonly formatHoverReadout?: (
         hit: LineHitResult | null,
@@ -65,6 +68,7 @@ export class ChartCanvasHost implements Disposable {
     private resizeObserver: ResizeObserver | null = null;
     private rafId: number | null = null;
     private liveLoopActive = false;
+    private hoverActive = false;
     private disposed = false;
 
     private cssWidth = 800;
@@ -82,6 +86,7 @@ export class ChartCanvasHost implements Disposable {
         this.frameList = new FrameList(chart.runtime);
 
         this.hoverCrosshair = options.hoverCrosshair ?? true;
+        this.enableLegendToggle = options.enableLegendToggle ?? true;
         this.hitRadiusPx = options.hitRadiusPx ?? 18;
         if (options.formatHoverReadout !== undefined) {
             this.formatHoverReadout = options.formatHoverReadout;
@@ -199,11 +204,13 @@ export class ChartCanvasHost implements Disposable {
         }
 
         if (this.hoverCrosshair) {
-            this.canvas.style.cursor = "crosshair";
-            this.canvas.addEventListener("pointermove", this.handlePointerMove);
-            this.canvas.addEventListener("pointerleave", this.handlePointerLeave);
+            if (this.chart.hasCartesianAxes()) {
+                this.canvas.style.cursor = "crosshair";
+            }
+            this.canvas.addEventListener("pointermove", this.handlePointerMove, { passive: true });
+            this.canvas.addEventListener("pointerleave", this.handlePointerLeave, { passive: true });
         }
-        if (this.onLegendClick !== undefined) {
+        if (this.enableLegendToggle) {
             this.canvas.addEventListener("click", this.handleClick);
         }
     }
@@ -242,10 +249,24 @@ export class ChartCanvasHost implements Disposable {
             }
         }
 
+        const hasCartesianAxes = this.chart.hasCartesianAxes();
         const readoutText =
             this.formatHoverReadout !== undefined
                 ? this.formatHoverReadout(hit, cursor)
-                : this.formatDefaultReadout(hit, cursor);
+                : hasCartesianAxes
+                  ? this.formatDefaultReadout(hit, cursor)
+                  : undefined;
+
+        if (!hasCartesianAxes && readoutText === undefined) {
+            if (this.hoverActive) {
+                this.hoverActive = false;
+                this.chart.clearHoverOverlay();
+                this.requestRender();
+            }
+            return;
+        }
+
+        this.hoverActive = true;
         this.chart.setHoverOverlay({
             active: true,
             cursorPos: hit ? hit.screenPoint : cursor,
@@ -258,6 +279,10 @@ export class ChartCanvasHost implements Disposable {
         if (!this.hoverCrosshair || this.disposed) {
             return;
         }
+        if (!this.hoverActive && !this.chart.hasCartesianAxes()) {
+            return;
+        }
+        this.hoverActive = false;
         this.chart.clearHoverOverlay();
         if (this.activeHit !== null) {
             this.activeHit = null;
@@ -267,12 +292,14 @@ export class ChartCanvasHost implements Disposable {
     };
 
     private readonly handleClick = (ev: MouseEvent): void => {
-        if (!this.onLegendClick || this.disposed) {
+        if (!this.enableLegendToggle || this.disposed) {
             return;
         }
         const rect = this.canvas.getBoundingClientRect();
-        const px = ev.clientX - rect.left;
-        const py = ev.clientY - rect.top;
+        const scaleX = rect.width > 0 ? this.cssWidth / rect.width : 1;
+        const scaleY = rect.height > 0 ? this.cssHeight / rect.height : 1;
+        const px = (ev.clientX - rect.left) * scaleX;
+        const py = (ev.clientY - rect.top) * scaleY;
         const items = this.chart.computeLegendItems({
             width: this.cssWidth,
             height: this.cssHeight,
@@ -285,7 +312,19 @@ export class ChartCanvasHost implements Disposable {
                 py >= hr.top &&
                 py <= hr.top + hr.height
             ) {
-                this.onLegendClick(item.seriesIdx, !item.visible);
+                const nextVisible = !item.visible;
+                if (this.onLegendClick !== undefined) {
+                    this.onLegendClick(item.seriesIdx, nextVisible);
+                } else {
+                    const st = this.chart.runtime.exports._CpChartSetLegendItemVisible(
+                        this.chart.rawHandle,
+                        item.seriesIdx,
+                        nextVisible ? 1 : 0,
+                    ) as CpStatus;
+                    if (st !== CpStatus.OK && st !== CpStatus.INVALID_ARGUMENT) {
+                        this.chart.runtime.checkStatus(st, "CpChartSetLegendItemVisible");
+                    }
+                }
                 this.requestRender();
                 break;
             }

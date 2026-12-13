@@ -2,6 +2,26 @@
 
 All notable changes to `chartplusjs` are documented in this file.
 
+## [1.9.2] - 2026-12-13
+
+### Added
+- **Full Feature Parity with `chartplus` `v1.9.2` (30 Charts Total):**
+  - `WindRoseChart` (`CpChartType.WIND_ROSE`): directional stacked-petal wind rose with configurable compass sector count, calm-center ratio, speed/intensity bands, and `setBandVisible()`.
+  - `SunburstChart` (`CpChartType.SUNBURST`): concentric hierarchical sunburst with parent/child `SunburstNodeSpec` tree, inner radius ratio, label toggle, `setNodeVisible()`, and `setBranchVisible()`.
+- **Circular & Non-Cartesian Chart Audit:**
+  - Added `ChartBase.hasCartesianAxes()` (`CpChartHasCartesianAxes`) and `RadialChartConfig` (base interface of `ChartConfig`) for `PieChart`, `RadarChart`, `PolarChart`, `SmithChart`, `FunnelChart`, `WindRoseChart`, and `SunburstChart`.
+  - Omitted Cartesian axes, ticks, and hover crosshairs on circular/stage charts in both the C++23 WASM engine and `ChartCanvasHost` / `ChartBase.attachInteractiveCanvas()`.
+- **Unified Polymorphic Legend Toggling:**
+  - Added `ChartBase.setLegendItemVisible()` (`CpChartSetLegendItemVisible`) and typed helpers `RadarChart.setSeriesVisible()`, `PolarChart.setSeriesVisible()`, `SmithChart.setTraceVisible()`, `FunnelChart.setStageVisible()`, `WindRoseChart.setBandVisible()`, `SunburstChart.setNodeVisible()`, and `SunburstChart.setBranchVisible()`.
+  - Enabled zero-config click-to-toggle legends by default in `ChartCanvasHost` and `ChartBase.attachInteractiveCanvas()`.
+- **Live Playground & Docs Refresh:**
+  - Added an interactive **Sunburst** chart to the VitePress Live Playground (6 live WASM charts) and refreshed circular chart showcase screenshots alongside new Wind Rose and Sunburst guides.
+
+### Fixed & Improved
+- **Smaller npm Bundle (Minified & Gzipped):** Enabled esbuild minification and tree-shaking in `tsup.config.ts` and dropped heavy `.map` files from published `dist/`.
+- **Faster Canvas2D Rendering:** Cached CSS font strings and tracked `textAlign`/`textBaseline` state in `Canvas2DRenderer` to eliminate per-label string allocations and redundant context mutations.
+- **Security & Robustness:** Hardened `sanitizeFilename` (strips ASCII control chars and leading dots, caps length), clamped browser PNG export scale/canvas dimensions, guarded `Canvas2DRenderer` arc radii and text-arena bounds, fixed CSS-scaled canvas click coordinates in `ChartCanvasHost`, and added allocation bounds/overflow guards in `ScratchArena`.
+
 ## [0.1.8] - 2026-12-07
 
 ### Added

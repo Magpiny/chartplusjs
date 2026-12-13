@@ -1,6 +1,6 @@
 /**
  * @file src/core/chart_base.ts
- * @description Polymorphic abstract base class shared by all 28 ChartplusJS chart kernels,
+ * @description Polymorphic abstract base class shared by all 30 ChartplusJS chart kernels,
  *              providing frame compilation, bounds queries, legend hit-testing, and SVG/PDF/PNG export.
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
@@ -11,7 +11,12 @@ import { LayoutIdx } from "../abi/layout-indices.js";
 import { exportFrameToPdf, exportFrameToPng, exportFrameToSvg } from "../export/exporter.js";
 import { Canvas2DRenderer } from "../render/canvas2d_renderer.js";
 import { type CpChartType, CpStatus } from "../types/enums.js";
-import type { ChartConfig, HoverOverlay, LegendItemInfo } from "../types/chart_config.js";
+import type {
+    ChartConfig,
+    HoverOverlay,
+    LegendItemInfo,
+    RadialChartConfig,
+} from "../types/chart_config.js";
 import type { DataBounds, ScreenPoint, Viewport } from "../types/common.js";
 import type { ExportOptions } from "../types/export.js";
 import { registerNativeFinalizer, unregisterNativeFinalizer } from "./finalizer.js";
@@ -74,8 +79,36 @@ export abstract class ChartBase implements Disposable {
         });
     }
 
+    /**
+     * Returns `true` if this chart uses Cartesian X and Y axes; returns `false` for
+     * circular and non-Cartesian stage charts (`PieChart`, `RadarChart`, `PolarChart`,
+     * `SmithChart`, `FunnelChart`, `WindRoseChart`, and `SunburstChart`).
+     */
+    public hasCartesianAxes(): boolean {
+        return this.runtime.withScratch((arena) => {
+            const outPtr = arena.alloc(4, 4);
+            const status = this.runtime.exports._CpChartHasCartesianAxes(this.rawHandle, outPtr);
+            this.runtime.checkStatus(status, "CpChartHasCartesianAxes");
+            return this.runtime.exports.HEAPU8[outPtr] !== 0;
+        });
+    }
+
+    /**
+     * Toggles visibility of a legend entry (series, slice, band, trace, stage, or branch)
+     * by its zero-based legend index on any chart handle.
+     */
+    public setLegendItemVisible(itemIdx: number, visible: boolean): this {
+        const status = this.runtime.exports._CpChartSetLegendItemVisible(
+            this.rawHandle,
+            itemIdx,
+            visible ? 1 : 0,
+        );
+        this.runtime.checkStatus(status, "CpChartSetLegendItemVisible");
+        return this;
+    }
+
     /** Updates titles, theme preset, 2D/3D projection, axes, and live streaming settings. */
-    public setConfig(config: ChartConfig): this {
+    public setConfig(config: ChartConfig | RadialChartConfig): this {
         this.runtime.withScratch((arena) => {
             const cfgPtr = this.runtime.writeChartConfig(arena, config);
             const status = this.runtime.exports._CpChartSetConfig(this.rawHandle, cfgPtr);
@@ -315,6 +348,8 @@ export abstract class ChartBase implements Disposable {
             }
         };
 
+        let hoverActive = false;
+
         const onPointerMove = (evt: PointerEvent): void => {
             if (!enableHover || disposed || this.handle === 0) {
                 return;
@@ -325,6 +360,15 @@ export abstract class ChartBase implements Disposable {
                 y: evt.clientY - rect.top,
             };
             const readoutText = options.formatHoverReadout?.(cursor);
+            if (!this.hasCartesianAxes() && readoutText === undefined) {
+                if (hoverActive) {
+                    hoverActive = false;
+                    this.clearHoverOverlay();
+                    rerender();
+                }
+                return;
+            }
+            hoverActive = true;
             this.setHoverOverlay({
                 active: true,
                 cursorPos: cursor,
@@ -337,12 +381,16 @@ export abstract class ChartBase implements Disposable {
             if (!enableHover || disposed || this.handle === 0) {
                 return;
             }
+            if (!hoverActive && !this.hasCartesianAxes()) {
+                return;
+            }
+            hoverActive = false;
             this.clearHoverOverlay();
             rerender();
         };
 
         const onClick = (evt: MouseEvent): void => {
-            if (!enableLegendToggle || !options.onLegendClick || disposed || this.handle === 0) {
+            if (!enableLegendToggle || disposed || this.handle === 0) {
                 return;
             }
             const rect = canvas.getBoundingClientRect();
@@ -357,7 +405,19 @@ export abstract class ChartBase implements Disposable {
                     py >= hr.top &&
                     py <= hr.top + hr.height
                 ) {
-                    options.onLegendClick(item.seriesIdx, !item.visible);
+                    const nextVisible = !item.visible;
+                    if (options.onLegendClick) {
+                        options.onLegendClick(item.seriesIdx, nextVisible);
+                    } else {
+                        const st = this.runtime.exports._CpChartSetLegendItemVisible(
+                            this.rawHandle,
+                            item.seriesIdx,
+                            nextVisible ? 1 : 0,
+                        ) as CpStatus;
+                        if (st !== CpStatus.OK && st !== CpStatus.INVALID_ARGUMENT) {
+                            this.runtime.checkStatus(st, "CpChartSetLegendItemVisible");
+                        }
+                    }
                     rerender();
                     break;
                 }
@@ -371,10 +431,10 @@ export abstract class ChartBase implements Disposable {
         }
 
         if (enableHover) {
-            canvas.addEventListener("pointermove", onPointerMove);
-            canvas.addEventListener("pointerleave", onPointerLeave);
+            canvas.addEventListener("pointermove", onPointerMove, { passive: true });
+            canvas.addEventListener("pointerleave", onPointerLeave, { passive: true });
         }
-        if (enableLegendToggle && options.onLegendClick) {
+        if (enableLegendToggle) {
             canvas.addEventListener("click", onClick);
         }
 

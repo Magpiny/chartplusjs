@@ -1,7 +1,7 @@
 /**
  * @file src/types/series_extended.ts
- * @description Data point and series specifications for the 17 extended financial,
- *              statistical, scientific, and specialized chart families in v0.1.8.
+ * @description Data point and series specifications for the 19 extended financial,
+ *              statistical, scientific, and specialized chart families in v1.9.2.
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
  */
@@ -78,5 +78,14 @@ export interface WaterfallStepSpec {
 export interface FunnelStageSpec {
     readonly label: string;
     readonly value: number;
+    readonly color?: ColorInput;
+}
+
+/** Hierarchical tree node descriptor for `SunburstChart`. */
+export interface SunburstNodeSpec {
+    readonly id: string;
+    readonly parentId?: string;
+    readonly label?: string;
+    readonly value?: number;
     readonly color?: ColorInput;
 }

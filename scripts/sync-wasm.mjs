@@ -55,7 +55,7 @@ async function syncFromLocal(localDir) {
     const manifest = {
         sourceRepo: "local",
         coreCommit: "local-dev",
-        releaseTag: "v0.1.8",
+        releaseTag: "v1.9.2",
         builtAt: new Date().toISOString(),
         sha256: {
             "chartplus_wasm.wasm": sha256(wasmBytes),

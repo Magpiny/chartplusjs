@@ -31,7 +31,7 @@ We built **ChartplusJS** because data visualization on the web shouldn't force y
 
 Here is a real chart rendered with ChartplusJS — smooth area fill, crisp axes, hover crosshairs, and automatic resizing:
 
-![Line and Area Chart created with ChartplusJS](https://raw.githubusercontent.com/Magpiny/chartplusjs/main/docs/public/showcase/line_area.png)
+![Weekly Server Response Time chart created with ChartplusJS](https://raw.githubusercontent.com/Magpiny/chartplusjs/main/docs/public/showcase/readme_example.png)
 
 ### 1. Install `chartplusjs`
 

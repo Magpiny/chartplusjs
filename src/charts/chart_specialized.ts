@@ -1,8 +1,9 @@
 /**
  * @file src/charts/chart_specialized.ts
- * @description Specialized engineering, radial, planning, and conversion chart kernels:
+ * @description Specialized engineering, radial, planning, hierarchical, and flow chart kernels:
  *              `RadarChart`, `GanttChart`, `WaterfallChart`, `PolarChart`, `SmithChart`,
- *              `FunnelChart`, `WindRoseChart`, and `SunburstChart`.
+ *              `FunnelChart`, `WindRoseChart`, `SunburstChart`, `SankeyChart`,
+ *              `TreemapChart`, and `CalendarHeatmapChart`.
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
  */
@@ -13,31 +14,29 @@ import { ChartBase } from "../core/chart_base.js";
 import { type ChartplusRuntime, packRgba } from "../core/runtime.js";
 import type { ChartConfig, RadialChartConfig } from "../types/chart_config.js";
 import type { ColorInput } from "../types/common.js";
-import { CpSmithInputMode, CpWaterfallStepKind } from "../types/enums.js";
+import {
+    CpCalendarColorRamp,
+    CpSankeyLinkColorMode,
+    CpSmithInputMode,
+    CpWaterfallStepKind,
+} from "../types/enums.js";
 import type {
+    CalendarDaySample,
+    CalendarHeatmapOptions,
     FunnelStageSpec,
     GanttTaskSpec,
     PolarPoint,
     RadarAxisSpec,
+    SankeyLinkSpec,
+    SankeyNodeSpec,
+    SankeyOptions,
     SmithPoint,
     SunburstNodeSpec,
+    TreemapNodeSpec,
+    TreemapOptions,
     WaterfallStepSpec,
 } from "../types/series_extended.js";
-
-function createHandle(
-    runtime: ChartplusRuntime,
-    config: ChartConfig | RadialChartConfig | undefined,
-    createFn: (cfgPtr: number, outPtr: number) => number,
-    context: string,
-): number {
-    return runtime.withScratch((arena) => {
-        const cfgPtr = config ? runtime.writeChartConfig(arena, config) : 0;
-        const outPtr = arena.alloc(4, 4);
-        const status = createFn(cfgPtr, outPtr);
-        runtime.checkStatus(status, context);
-        return runtime.exports.HEAPU32[outPtr >> 2]!;
-    });
-}
+import { createExtHandle as createHandle } from "./marshaling.js";
 
 /**
  * Multi-axis spider / Radar chart for comparing multivariate profiles across radial spokes.
@@ -91,23 +90,19 @@ export class RadarChart extends ChartBase {
         values: readonly number[] | Float64Array,
         options?: { readonly fillArea?: boolean; readonly color?: ColorInput },
     ): number {
-        return this.runtime.withScratch((arena) => {
-            const namePtr = arena.writeUtf8(name);
+        return this._idx((arena, out) => {
             const vals = arena.writeFloat64Array(values);
-            const outIdxPtr = arena.alloc(4, 4);
-            const status = this.runtime.exports._CpWasmRadarAddSeries(
+            return this.runtime.exports._CpWasmRadarAddSeries(
                 this.rawHandle,
-                namePtr,
+                arena.writeUtf8(name),
                 vals.ptr,
                 vals.count,
                 options?.fillArea === false ? 0 : 1,
                 options?.color !== undefined ? 1 : 0,
                 packRgba(options?.color),
-                outIdxPtr,
+                out,
             );
-            this.runtime.checkStatus(status, "CpWasmRadarAddSeries");
-            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
-        });
+        }, "RadarAddSeries");
     }
 
     /** Toggles visibility of a radar polygon series by index. */
@@ -136,25 +131,22 @@ export class GanttChart extends ChartBase {
 
     /** Appends a task bar or diamond milestone and returns its task index. */
     public addTask(task: GanttTaskSpec): number {
-        return this.runtime.withScratch((arena) => {
-            const labelPtr = arena.writeUtf8(task.label);
-            const groupPtr = arena.writeUtf8(task.group ?? "");
-            const outIdxPtr = arena.alloc(4, 4);
-            const status = this.runtime.exports._CpWasmGanttAddTask(
-                this.rawHandle,
-                labelPtr,
-                groupPtr,
-                task.start,
-                task.end,
-                task.progress ?? 0,
-                task.isMilestone ? 1 : 0,
-                task.color !== undefined ? 1 : 0,
-                packRgba(task.color),
-                outIdxPtr,
-            );
-            this.runtime.checkStatus(status, "CpWasmGanttAddTask");
-            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
-        });
+        return this._idx(
+            (arena, out) =>
+                this.runtime.exports._CpWasmGanttAddTask(
+                    this.rawHandle,
+                    arena.writeUtf8(task.label),
+                    arena.writeUtf8(task.group ?? ""),
+                    task.start,
+                    task.end,
+                    task.progress ?? 0,
+                    task.isMilestone ? 1 : 0,
+                    task.color !== undefined ? 1 : 0,
+                    packRgba(task.color),
+                    out,
+                ),
+            "GanttAddTask",
+        );
     }
 }
 
@@ -403,22 +395,18 @@ export class WindRoseChart extends ChartBase {
         sectorValues: readonly number[] | Float64Array,
         color?: ColorInput,
     ): number {
-        return this.runtime.withScratch((arena) => {
-            const namePtr = arena.writeUtf8(name);
+        return this._idx((arena, out) => {
             const vals = arena.writeFloat64Array(sectorValues);
-            const outIdxPtr = arena.alloc(4, 4);
-            const status = this.runtime.exports._CpWasmWindRoseAddBand(
+            return this.runtime.exports._CpWasmWindRoseAddBand(
                 this.rawHandle,
-                namePtr,
+                arena.writeUtf8(name),
                 vals.ptr,
                 vals.count,
                 color !== undefined ? 1 : 0,
                 packRgba(color),
-                outIdxPtr,
+                out,
             );
-            this.runtime.checkStatus(status, "CpWasmWindRoseAddBand");
-            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
-        });
+        }, "WindRoseAddBand");
     }
 
     /** Toggles visibility of a speed/intensity band by index. */
@@ -458,39 +446,285 @@ export class SunburstChart extends ChartBase {
 
     /** Adds a node to the hierarchy (`parentId` omitted/empty for top-level roots) and returns its node index. */
     public addNode(node: SunburstNodeSpec): number {
-        return this.runtime.withScratch((arena) => {
-            const idPtr = arena.writeUtf8(node.id);
-            const parentPtr = arena.writeUtf8(node.parentId ?? "");
-            const labelPtr = arena.writeUtf8(node.label ?? node.id);
-            const outIdxPtr = arena.alloc(4, 4);
-            const status = this.runtime.exports._CpWasmSunburstAddNode(
-                this.rawHandle,
-                idPtr,
-                parentPtr,
-                labelPtr,
-                node.value ?? 0,
-                node.color !== undefined ? 1 : 0,
-                packRgba(node.color),
-                outIdxPtr,
-            );
-            this.runtime.checkStatus(status, "CpWasmSunburstAddNode");
-            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
-        });
+        return this._idx(
+            (arena, out) =>
+                this.runtime.exports._CpWasmSunburstAddNode(
+                    this.rawHandle,
+                    arena.writeUtf8(node.id),
+                    arena.writeUtf8(node.parentId ?? ""),
+                    arena.writeUtf8(node.label ?? node.id),
+                    node.value ?? 0,
+                    node.color !== undefined ? 1 : 0,
+                    packRgba(node.color),
+                    out,
+                ),
+            "SunburstAddNode",
+        );
     }
 
     /** Toggles visibility of a specific node in the hierarchy by its node index. */
     public setNodeVisible(nodeIdx: number, visible: boolean): this {
-        const status = this.runtime.exports._CpChartSunburstSetNodeVisible(
-            this.rawHandle,
-            nodeIdx,
-            visible ? 1 : 0,
+        return this._chk(
+            this.runtime.exports._CpChartSunburstSetNodeVisible(
+                this.rawHandle,
+                nodeIdx,
+                visible ? 1 : 0,
+            ),
+            "SunburstSetNodeVisible",
         );
-        this.runtime.checkStatus(status, "CpChartSunburstSetNodeVisible");
-        return this;
     }
 
     /** Toggles visibility of a top-level root branch by its zero-based legend index. */
     public setBranchVisible(branchIdx: number, visible: boolean): this {
         return this.setLegendItemVisible(branchIdx, visible);
+    }
+}
+
+/**
+ * Directed flow Sankey diagram with barycenter crossing minimization and weighted Bezier ribbons.
+ */
+export class SankeyChart extends ChartBase {
+    /** Creates a new `SankeyChart`. */
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: RadialChartConfig,
+        options?: SankeyOptions,
+    ) {
+        super(
+            runtime,
+            createHandle(
+                runtime,
+                config,
+                (cfgPtr, outPtr) =>
+                    runtime.exports._CpWasmSankeyCreate(
+                        cfgPtr,
+                        options?.nodeWidthPx ?? 18.0,
+                        options?.nodePaddingPx ?? 12.0,
+                        options?.linkOpacity ?? 0.44,
+                        options?.curvature ?? 0.5,
+                        options?.layoutIterations ?? 24,
+                        options?.colorMode ?? CpSankeyLinkColorMode.SOURCE,
+                        (options?.showLabels ?? true) ? 1 : 0,
+                        (options?.showValues ?? true) ? 1 : 0,
+                        outPtr,
+                    ),
+                "CpWasmSankeyCreate",
+            ),
+        );
+    }
+
+    /** Appends a flow node and returns its node index. */
+    public addNode(node: SankeyNodeSpec): number {
+        return this._idx(
+            (arena, out) =>
+                this.runtime.exports._CpWasmSankeyAddNode(
+                    this.rawHandle,
+                    arena.writeUtf8(node.id),
+                    arena.writeUtf8(node.label ?? node.id),
+                    node.layer !== undefined ? 1 : 0,
+                    node.layer ?? 0,
+                    node.color !== undefined ? 1 : 0,
+                    packRgba(node.color),
+                    (node.visible ?? true) ? 1 : 0,
+                    out,
+                ),
+            "SankeyAddNode",
+        );
+    }
+
+    /** Appends a directed weighted flow link and returns its link index. */
+    public addLink(link: SankeyLinkSpec): number {
+        return this._idx(
+            (arena, out) =>
+                this.runtime.exports._CpWasmSankeyAddLink(
+                    this.rawHandle,
+                    arena.writeUtf8(link.sourceId),
+                    arena.writeUtf8(link.targetId),
+                    link.label !== undefined ? arena.writeUtf8(link.label) : 0,
+                    link.value,
+                    link.color !== undefined ? 1 : 0,
+                    packRgba(link.color),
+                    (link.visible ?? true) ? 1 : 0,
+                    out,
+                ),
+            "SankeyAddLink",
+        );
+    }
+
+    /** Replaces the entire Sankey graph with `nodes` and `links`. */
+    public setGraph(
+        nodes: readonly SankeyNodeSpec[],
+        links: readonly SankeyLinkSpec[],
+    ): this {
+        this.clearData();
+        for (const node of nodes) this.addNode(node);
+        for (const link of links) this.addLink(link);
+        return this;
+    }
+
+    /** Toggles visibility of a Sankey node (and its incident links) by index. */
+    public setNodeVisible(nodeIdx: number, visible: boolean): this {
+        return this._chk(
+            this.runtime.exports._CpChartSankeySetNodeVisible(
+                this.rawHandle,
+                nodeIdx,
+                visible ? 1 : 0,
+            ),
+            "SankeySetNodeVisible",
+        );
+    }
+}
+
+/**
+ * Squarified hierarchical Treemap chart with nested group headers and branch visibility toggling.
+ */
+export class TreemapChart extends ChartBase {
+    /** Creates a new `TreemapChart`. */
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: RadialChartConfig,
+        options?: TreemapOptions,
+    ) {
+        super(
+            runtime,
+            createHandle(
+                runtime,
+                config,
+                (cfgPtr, outPtr) =>
+                    runtime.exports._CpWasmTreemapCreate(
+                        cfgPtr,
+                        options?.outerPaddingPx ?? 4.0,
+                        options?.innerPaddingPx ?? 2.0,
+                        options?.headerHeightPx ?? 20.0,
+                        options?.borderWidthPx ?? 1.0,
+                        (options?.showGroupHeaders ?? true) ? 1 : 0,
+                        (options?.showLabels ?? true) ? 1 : 0,
+                        (options?.showValues ?? true) ? 1 : 0,
+                        outPtr,
+                    ),
+                "CpWasmTreemapCreate",
+            ),
+        );
+    }
+
+    /** Appends a node to the treemap hierarchy and returns its node index. */
+    public addNode(node: TreemapNodeSpec): number {
+        return this._idx(
+            (arena, out) =>
+                this.runtime.exports._CpWasmTreemapAddNode(
+                    this.rawHandle,
+                    arena.writeUtf8(node.id),
+                    arena.writeUtf8(node.parentId ?? ""),
+                    arena.writeUtf8(node.label ?? node.id),
+                    node.value ?? 0,
+                    node.color !== undefined ? 1 : 0,
+                    packRgba(node.color),
+                    (node.visible ?? true) ? 1 : 0,
+                    out,
+                ),
+            "TreemapAddNode",
+        );
+    }
+
+    /** Replaces all treemap nodes with `nodes`. */
+    public setNodes(nodes: readonly TreemapNodeSpec[]): this {
+        this.clearData();
+        for (const node of nodes) this.addNode(node);
+        return this;
+    }
+
+    /** Toggles visibility of a specific treemap node by its node index. */
+    public setNodeVisible(nodeIdx: number, visible: boolean): this {
+        return this._chk(
+            this.runtime.exports._CpChartTreemapSetNodeVisible(
+                this.rawHandle,
+                nodeIdx,
+                visible ? 1 : 0,
+            ),
+            "TreemapSetNodeVisible",
+        );
+    }
+
+    /** Toggles visibility of a top-level root branch by its zero-based legend index. */
+    public setBranchVisible(branchIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(branchIdx, visible);
+    }
+}
+
+/**
+ * GitHub-style daily Calendar Heatmap chart for temporal activity and contribution matrices.
+ */
+export class CalendarHeatmapChart extends ChartBase {
+    /** Creates a new `CalendarHeatmapChart`. */
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: RadialChartConfig,
+        options?: CalendarHeatmapOptions,
+    ) {
+        super(
+            runtime,
+            createHandle(
+                runtime,
+                config,
+                (cfgPtr, outPtr) =>
+                    runtime.exports._CpWasmCalendarHeatmapCreate(
+                        cfgPtr,
+                        options?.colorRamp ?? CpCalendarColorRamp.GITHUB_GREEN,
+                        options?.cellGapPx ?? 3.0,
+                        (options?.weekStartsMonday ?? false) ? 1 : 0,
+                        (options?.showMonthLabels ?? true) ? 1 : 0,
+                        (options?.showWeekdayLabels ?? true) ? 1 : 0,
+                        (options?.showEmptyDays ?? true) ? 1 : 0,
+                        options?.minValueOverride !== undefined ? 1 : 0,
+                        options?.minValueOverride ?? 0.0,
+                        options?.maxValueOverride !== undefined ? 1 : 0,
+                        options?.maxValueOverride ?? 0.0,
+                        outPtr,
+                    ),
+                "CpWasmCalendarHeatmapCreate",
+            ),
+        );
+    }
+
+    /** Appends a single `(year, month, day, value)` calendar sample. */
+    public addSample(sample: CalendarDaySample): this {
+        return this._chk(
+            this.runtime.exports._CpWasmCalendarHeatmapAddSample(
+                this.rawHandle,
+                sample.year | 0,
+                sample.month >>> 0,
+                sample.day >>> 0,
+                sample.value,
+            ),
+            "CalendarAddSample",
+        );
+    }
+
+    /** Replaces all daily calendar samples in a single bulk WASM transfer. */
+    public setSamples(samples: readonly CalendarDaySample[]): this {
+        return this.runtime.withScratch((arena) => {
+            const count = samples.length;
+            const ymdPtr = count > 0 ? arena.alloc(count * 12, 4) : 0;
+            const valPtr = count > 0 ? arena.alloc(count * 8, 8) : 0;
+            const i32 = this.runtime.exports.HEAP32;
+            const f64 = this.runtime.exports.HEAPF64;
+            const ymdBase = ymdPtr >> 2;
+            const valBase = valPtr >> 3;
+            for (let i = 0; i < count; ++i) {
+                const s = samples[i]!;
+                i32[ymdBase + i * 3] = s.year | 0;
+                i32[ymdBase + i * 3 + 1] = s.month | 0;
+                i32[ymdBase + i * 3 + 2] = s.day | 0;
+                f64[valBase + i] = s.value;
+            }
+            const status = this.runtime.exports._CpWasmCalendarHeatmapSetSamples(
+                this.rawHandle,
+                ymdPtr,
+                valPtr,
+                count,
+            );
+            this.runtime.checkStatus(status, "CpWasmCalendarHeatmapSetSamples");
+            return this;
+        });
     }
 }

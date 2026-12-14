@@ -1,7 +1,7 @@
 {
   "name": "chartplusjs",
-  "version": "1.9.2",
-  "description": "Fast, smooth 2D/3D charting for the web — 30 chart types plus SVG, PNG, and PDF export powered by C++23 & WebAssembly",
+  "version": "0.2.4",
+  "description": "Fast, smooth 2D/3D charting for the web — 33 chart types plus SVG, PNG, and PDF export powered by C++23 & WebAssembly",
   "license": "Apache-2.0",
   "author": "Magpiny <magpinytech@gmail.com>",
   "homepage": "https://magpiny.github.io/chartplusjs/",
@@ -37,6 +37,16 @@
       "require": {
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
+      }
+    },
+    "./abi": {
+      "import": {
+        "types": "./dist/abi.d.ts",
+        "default": "./dist/abi.js"
+      },
+      "require": {
+        "types": "./dist/abi.d.cts",
+        "default": "./dist/abi.cjs"
       }
     },
     "./wasm": "./wasm-dist/chartplus_wasm.wasm",

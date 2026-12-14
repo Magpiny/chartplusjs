@@ -37,6 +37,8 @@ export interface ChartCanvasHostOptions {
     onLegendClick?: (seriesIdx: number, nextVisible: boolean) => void;
     /** Invoked right before each frame build (e.g., to flush a `LiveTelemetryChart` queue). */
     onBeforeRender?: () => void;
+    /** Invoked right after each frame paints to the canvas. */
+    onAfterRender?: () => void;
 }
 
 function isHitTestable(chart: ChartBase): chart is HitTestableChart {
@@ -64,6 +66,7 @@ export class ChartCanvasHost implements Disposable {
     private readonly onHover?: (hit: LineHitResult | null, cursor: ScreenPoint | null) => void;
     private readonly onLegendClick?: (seriesIdx: number, nextVisible: boolean) => void;
     private readonly onBeforeRender?: () => void;
+    private readonly onAfterRender?: () => void;
 
     private resizeObserver: ResizeObserver | null = null;
     private rafId: number | null = null;
@@ -99,6 +102,9 @@ export class ChartCanvasHost implements Disposable {
         }
         if (options.onBeforeRender !== undefined) {
             this.onBeforeRender = options.onBeforeRender;
+        }
+        if (options.onAfterRender !== undefined) {
+            this.onAfterRender = options.onAfterRender;
         }
 
         const measured = this.renderer.syncCanvasSize(this.canvas);
@@ -146,6 +152,7 @@ export class ChartCanvasHost implements Disposable {
         if (this.activeHit !== null) {
             this.drawHoverHighlight(this.activeHit);
         }
+        this.onAfterRender?.();
     }
 
     /** Starts a continuous 60/120 Hz `requestAnimationFrame` loop for live telemetry. */

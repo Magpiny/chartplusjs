@@ -97,7 +97,7 @@ async function bootstrap(): Promise<void> {
     const runtime = await loadChartplus({ wasmUrl });
     abiBadge.textContent = `C++23 WASM ABI v${runtime.versionString}`;
 
-    let currentTheme = CpThemePreset.MIDNIGHT_PRO;
+    let currentTheme: CpThemePreset = CpThemePreset.MIDNIGHT_PRO;
     let is3D = false;
     let activeHandle: DemoMountHandle | null = null;
 

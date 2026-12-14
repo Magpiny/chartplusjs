@@ -2,7 +2,7 @@
   "$schema": "https://typedoc.org/schema.json",
   "entryPoints": ["src/index.ts"],
   "out": "docs/public/typedoc",
-  "name": "ChartplusJS Technical API Reference (v1.9.2)",
+  "name": "ChartplusJS Technical API Reference (v0.2.4)",
   "readme": "none",
   "includeVersion": true,
   "excludePrivate": true,
@@ -24,7 +24,7 @@
   "favicon": "docs/public/logo.png",
   "navigationLinks": {
     "← User Docs": "/chartplusjs/",
-    "Charts (30)": "/chartplusjs/charts/line-and-area",
+    "Charts (33)": "/chartplusjs/charts/line-and-area",
     "GitHub": "https://github.com/Magpiny/chartplusjs"
   },
   "sidebarLinks": {

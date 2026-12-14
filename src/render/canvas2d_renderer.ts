@@ -59,66 +59,9 @@ export class Canvas2DRenderer {
     private cachedBuffer: ArrayBufferLike | null = null;
     private cachedView: DataView | null = null;
 
-    // Authoritative wasm32 byte offsets cached once from runtime.layout
-    private readonly offCmdPayload: number;
-    private readonly offLineStroke: number;
-    private readonly offRectFill: number;
-    private readonly offRectStroke: number;
-    private readonly offCircleRadius: number;
-    private readonly offCircleFill: number;
-    private readonly offCircleStroke: number;
-    private readonly offPolyCount: number;
-    private readonly offPolyStroke: number;
-    private readonly offPolygonCount: number;
-    private readonly offPolygonFill: number;
-    private readonly offPolygonStroke: number;
-    private readonly offArcInnerR: number;
-    private readonly offArcOuterR: number;
-    private readonly offArcStartRad: number;
-    private readonly offArcSweepRad: number;
-    private readonly offArcFill: number;
-    private readonly offArcStroke: number;
-    private readonly offTextOffset: number;
-    private readonly offTextLength: number;
-    private readonly offTextFontPt: number;
-    private readonly offTextColor: number;
-    private readonly offTextAlign: number;
-    private readonly offTextBaseline: number;
-    private readonly offTextRotation: number;
-    private readonly offStrokeWidth: number;
-    private readonly offStrokeDash: number;
-
     /** Creates a `Canvas2DRenderer` bound to `runtime`'s ABI layout table. */
     public constructor(runtime: ChartplusRuntime) {
         this.runtime = runtime;
-        const L = runtime.layout;
-        this.offCmdPayload = L[LayoutIdx.OFF_CMD_PAYLOAD]!;
-        this.offLineStroke = L[LayoutIdx.OFF_LINE_STROKE]!;
-        this.offRectFill = L[LayoutIdx.OFF_RECT_FILL]!;
-        this.offRectStroke = L[LayoutIdx.OFF_RECT_STROKE]!;
-        this.offCircleRadius = L[LayoutIdx.OFF_CIRCLE_RADIUS]!;
-        this.offCircleFill = L[LayoutIdx.OFF_CIRCLE_FILL]!;
-        this.offCircleStroke = L[LayoutIdx.OFF_CIRCLE_STROKE]!;
-        this.offPolyCount = L[LayoutIdx.OFF_POLYLINE_COUNT]!;
-        this.offPolyStroke = L[LayoutIdx.OFF_POLYLINE_STROKE]!;
-        this.offPolygonCount = L[LayoutIdx.OFF_POLYGON_COUNT]!;
-        this.offPolygonFill = L[LayoutIdx.OFF_POLYGON_FILL]!;
-        this.offPolygonStroke = L[LayoutIdx.OFF_POLYGON_STROKE]!;
-        this.offArcInnerR = L[LayoutIdx.OFF_ARC_INNER_R]!;
-        this.offArcOuterR = L[LayoutIdx.OFF_ARC_OUTER_R]!;
-        this.offArcStartRad = L[LayoutIdx.OFF_ARC_START_RAD]!;
-        this.offArcSweepRad = L[LayoutIdx.OFF_ARC_SWEEP_RAD]!;
-        this.offArcFill = L[LayoutIdx.OFF_ARC_FILL]!;
-        this.offArcStroke = L[LayoutIdx.OFF_ARC_STROKE]!;
-        this.offTextOffset = L[LayoutIdx.OFF_TEXT_OFFSET]!;
-        this.offTextLength = L[LayoutIdx.OFF_TEXT_LENGTH]!;
-        this.offTextFontPt = L[LayoutIdx.OFF_TEXT_FONT_PT]!;
-        this.offTextColor = L[LayoutIdx.OFF_TEXT_COLOR]!;
-        this.offTextAlign = L[LayoutIdx.OFF_TEXT_ALIGN]!;
-        this.offTextBaseline = L[LayoutIdx.OFF_TEXT_BASELINE]!;
-        this.offTextRotation = L[LayoutIdx.OFF_TEXT_ROTATION]!;
-        this.offStrokeWidth = L[LayoutIdx.OFF_STROKE_WIDTH]!;
-        this.offStrokeDash = L[LayoutIdx.OFF_STROKE_DASH]!;
     }
 
     /** Synchronizes backing-store pixel dimensions with CSS layout size and device pixel ratio. */
@@ -189,11 +132,15 @@ export class Canvas2DRenderer {
                 return;
             }
 
+            const L = this.runtime.layout;
             const stride = frameList.commandStrideBytes;
             const heapU8 = this.runtime.exports.HEAPU8;
             const heapF64 = this.runtime.exports.HEAPF64;
             const view = this.getDataView(heapU8);
             const pointArenaBaseF64 = buf.pointArenaPtr >> 3;
+            const offCmdPayload = L[LayoutIdx.OFF_CMD_PAYLOAD]!;
+            const offStrokeWidth = L[LayoutIdx.OFF_STROKE_WIDTH]!;
+            const offStrokeDash = L[LayoutIdx.OFF_STROKE_DASH]!;
 
             let lastFill = "";
             let lastStroke = "";
@@ -222,8 +169,8 @@ export class Canvas2DRenderer {
 
             const applyStroke = (strokePtr: number): boolean => {
                 const alpha = view.getUint8(strokePtr + 3);
-                const strokeW = view.getFloat64(strokePtr + this.offStrokeWidth, true);
-                const dash = view.getInt32(strokePtr + this.offStrokeDash, true) as CpLineDashStyle;
+                const strokeW = view.getFloat64(strokePtr + offStrokeWidth, true);
+                const dash = view.getInt32(strokePtr + offStrokeDash, true) as CpLineDashStyle;
                 if (strokeW <= 0 || alpha === 0) {
                     return false;
                 }
@@ -252,7 +199,7 @@ export class Canvas2DRenderer {
             for (let i = 0; i < buf.commandCount; ++i) {
                 const cmdPtr = buf.commandsPtr + i * stride;
                 const type = view.getInt32(cmdPtr, true) as CpDrawCommandType;
-                const p = cmdPtr + this.offCmdPayload;
+                const p = cmdPtr + offCmdPayload;
 
                 switch (type) {
                     case CpDrawCommandType.CLEAR: {
@@ -294,7 +241,7 @@ export class Canvas2DRenderer {
                         const y1 = view.getFloat64(p + 8, true);
                         const x2 = view.getFloat64(p + 16, true);
                         const y2 = view.getFloat64(p + 24, true);
-                        if (applyStroke(p + this.offLineStroke)) {
+                        if (applyStroke(p + L[LayoutIdx.OFF_LINE_STROKE]!)) {
                             ctx.beginPath();
                             ctx.moveTo(x1, y1);
                             ctx.lineTo(x2, y2);
@@ -308,10 +255,10 @@ export class Canvas2DRenderer {
                         const top = view.getFloat64(p + 8, true);
                         const w = view.getFloat64(p + 16, true);
                         const h = view.getFloat64(p + 24, true);
-                        if (applyFill(p + this.offRectFill)) {
+                        if (applyFill(p + L[LayoutIdx.OFF_RECT_FILL]!)) {
                             ctx.fillRect(left, top, w, h);
                         }
-                        if (applyStroke(p + this.offRectStroke)) {
+                        if (applyStroke(p + L[LayoutIdx.OFF_RECT_STROKE]!)) {
                             ctx.strokeRect(left, top, w, h);
                         }
                         break;
@@ -320,13 +267,13 @@ export class Canvas2DRenderer {
                     case CpDrawCommandType.DRAW_CIRCLE: {
                         const cx = view.getFloat64(p, true);
                         const cy = view.getFloat64(p + 8, true);
-                        const radius = view.getFloat64(p + this.offCircleRadius, true);
+                        const radius = view.getFloat64(p + L[LayoutIdx.OFF_CIRCLE_RADIUS]!, true);
                         ctx.beginPath();
                         ctx.arc(cx, cy, Math.max(0, radius), 0, Math.PI * 2);
-                        if (applyFill(p + this.offCircleFill)) {
+                        if (applyFill(p + L[LayoutIdx.OFF_CIRCLE_FILL]!)) {
                             ctx.fill();
                         }
-                        if (applyStroke(p + this.offCircleStroke)) {
+                        if (applyStroke(p + L[LayoutIdx.OFF_CIRCLE_STROKE]!)) {
                             ctx.stroke();
                         }
                         break;
@@ -334,8 +281,8 @@ export class Canvas2DRenderer {
 
                     case CpDrawCommandType.DRAW_POLYLINE: {
                         const ptOffset = view.getUint32(p, true);
-                        const ptCount = view.getUint32(p + this.offPolyCount, true);
-                        if (ptCount >= 2 && applyStroke(p + this.offPolyStroke)) {
+                        const ptCount = view.getUint32(p + L[LayoutIdx.OFF_POLYLINE_COUNT]!, true);
+                        if (ptCount >= 2 && applyStroke(p + L[LayoutIdx.OFF_POLYLINE_STROKE]!)) {
                             this.traceVertices(
                                 ctx,
                                 heapF64,
@@ -352,7 +299,7 @@ export class Canvas2DRenderer {
 
                     case CpDrawCommandType.DRAW_POLYGON: {
                         const ptOffset = view.getUint32(p, true);
-                        const ptCount = view.getUint32(p + this.offPolygonCount, true);
+                        const ptCount = view.getUint32(p + L[LayoutIdx.OFF_POLYGON_COUNT]!, true);
                         if (ptCount >= 3) {
                             this.traceVertices(
                                 ctx,
@@ -363,10 +310,10 @@ export class Canvas2DRenderer {
                                 ptCount,
                                 true,
                             );
-                            if (applyFill(p + this.offPolygonFill)) {
+                            if (applyFill(p + L[LayoutIdx.OFF_POLYGON_FILL]!)) {
                                 ctx.fill("evenodd");
                             }
-                            if (applyStroke(p + this.offPolygonStroke)) {
+                            if (applyStroke(p + L[LayoutIdx.OFF_POLYGON_STROKE]!)) {
                                 ctx.stroke();
                             }
                         }
@@ -376,10 +323,16 @@ export class Canvas2DRenderer {
                     case CpDrawCommandType.DRAW_ARC_SECTOR: {
                         const cx = view.getFloat64(p, true);
                         const cy = view.getFloat64(p + 8, true);
-                        const innerR = Math.max(0, view.getFloat64(p + this.offArcInnerR, true));
-                        const outerR = Math.max(0, view.getFloat64(p + this.offArcOuterR, true));
-                        const startRad = view.getFloat64(p + this.offArcStartRad, true);
-                        const sweepRad = view.getFloat64(p + this.offArcSweepRad, true);
+                        const innerR = Math.max(
+                            0,
+                            view.getFloat64(p + L[LayoutIdx.OFF_ARC_INNER_R]!, true),
+                        );
+                        const outerR = Math.max(
+                            0,
+                            view.getFloat64(p + L[LayoutIdx.OFF_ARC_OUTER_R]!, true),
+                        );
+                        const startRad = view.getFloat64(p + L[LayoutIdx.OFF_ARC_START_RAD]!, true);
+                        const sweepRad = view.getFloat64(p + L[LayoutIdx.OFF_ARC_SWEEP_RAD]!, true);
                         const endRad = startRad + sweepRad;
                         const ccw = sweepRad < 0;
 
@@ -393,10 +346,10 @@ export class Canvas2DRenderer {
                         }
                         ctx.closePath();
 
-                        if (applyFill(p + this.offArcFill)) {
+                        if (applyFill(p + L[LayoutIdx.OFF_ARC_FILL]!)) {
                             ctx.fill("evenodd");
                         }
-                        if (applyStroke(p + this.offArcStroke)) {
+                        if (applyStroke(p + L[LayoutIdx.OFF_ARC_STROKE]!)) {
                             ctx.stroke();
                         }
                         break;
@@ -405,18 +358,24 @@ export class Canvas2DRenderer {
                     case CpDrawCommandType.DRAW_TEXT: {
                         const tx = view.getFloat64(p, true);
                         const ty = view.getFloat64(p + 8, true);
-                        const textOffset = view.getUint32(p + this.offTextOffset, true);
-                        const textLen = view.getUint32(p + this.offTextLength, true);
+                        const textOffset = view.getUint32(p + L[LayoutIdx.OFF_TEXT_OFFSET]!, true);
+                        const textLen = view.getUint32(p + L[LayoutIdx.OFF_TEXT_LENGTH]!, true);
                         if (textLen === 0 || buf.textArenaPtr === 0) {
                             break;
                         }
-                        const fontPt = view.getFloat64(p + this.offTextFontPt, true);
-                        const align = view.getInt32(p + this.offTextAlign, true) as CpTextAlign;
+                        const fontPt = view.getFloat64(p + L[LayoutIdx.OFF_TEXT_FONT_PT]!, true);
+                        const align = view.getInt32(
+                            p + L[LayoutIdx.OFF_TEXT_ALIGN]!,
+                            true,
+                        ) as CpTextAlign;
                         const baseline = view.getInt32(
-                            p + this.offTextBaseline,
+                            p + L[LayoutIdx.OFF_TEXT_BASELINE]!,
                             true,
                         ) as CpTextBaseline;
-                        const rotationDeg = view.getFloat64(p + this.offTextRotation, true);
+                        const rotationDeg = view.getFloat64(
+                            p + L[LayoutIdx.OFF_TEXT_ROTATION]!,
+                            true,
+                        );
 
                         const start = buf.textArenaPtr + textOffset;
                         if (start + textLen > heapU8.byteLength) {
@@ -429,7 +388,7 @@ export class Canvas2DRenderer {
                             ctx.font = fontCss;
                             lastFont = fontCss;
                         }
-                        setFill(this.readRgba(view, p + this.offTextColor));
+                        setFill(this.readRgba(view, p + L[LayoutIdx.OFF_TEXT_COLOR]!));
                         if (align !== lastTextAlign) {
                             ctx.textAlign =
                                 align === CpTextAlign.CENTER
@@ -528,6 +487,9 @@ export class Canvas2DRenderer {
             return;
         }
         let idx = pointArenaBaseF64 + ptOffset * 2;
+        if (idx < 0 || idx + ptCount * 2 > heapF64.length) {
+            return;
+        }
         ctx.beginPath();
         ctx.moveTo(heapF64[idx]!, heapF64[idx + 1]!);
         idx += 2;

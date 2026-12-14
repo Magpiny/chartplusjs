@@ -1,7 +1,7 @@
 /**
  * @file tests/abi_layout.test.ts
  * @description Integration test suite verifying the 220-entry wasm32 C ABI layout table,
- *              all 30 chart classes, `CompositeChart`, telemetry queues, decimation,
+ *              all 33 chart classes, `CompositeChart`, telemetry queues, decimation,
  *              and native C++23 SVG, PNG, and PDF export.
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
@@ -14,11 +14,14 @@ import {
     BarChart,
     BoxWhiskerChart,
     BubbleChart,
+    CalendarHeatmapChart,
     CandlestickChart,
     ColumnChart,
     ComboChart,
     CompositeChart,
     ContourChart,
+    CpAbiFeatureFlag,
+    CpCalendarColorRamp,
     CpCandleStyle,
     CpCategoricalStackMode,
     CpChartType,
@@ -29,6 +32,7 @@ import {
     CpHistogramNormalization,
     CpLineSeriesMode,
     CpRenderDimension,
+    CpSankeyLinkColorMode,
     CpSmithInputMode,
     CpThemePreset,
     CpWaterfallStepKind,
@@ -41,7 +45,6 @@ import {
     HistogramChart,
     HorizonChart,
     KagiChart,
-    LayoutIdx,
     LineChart,
     LiveTelemetryChart,
     PdfDocument,
@@ -50,10 +53,12 @@ import {
     RadarChart,
     RenkoChart,
     RingBuffer,
+    SankeyChart,
     ScatterChart,
     SmithChart,
     SpscTelemetryQueue,
     SunburstChart,
+    TreemapChart,
     ViolinChart,
     VolumeProfileChart,
     WaterfallChart,
@@ -66,8 +71,9 @@ import {
     exportFrameToSvg,
     loadChartplus,
 } from "../src/index.js";
+import { LayoutIdx } from "../src/abi/layout-indices.js";
 
-describe("ChartplusJS WebAssembly C ABI & Engine Integration (v1.9.2)", () => {
+describe("ChartplusJS WebAssembly C ABI & Engine Integration (v0.2.4)", () => {
     it("loads both built ESM (dist/index.js) and CJS (dist/index.cjs) bundles", async () => {
         const esm = await import("../dist/index.js");
         expect(typeof esm.loadChartplus).toBe("function");
@@ -85,11 +91,24 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v1.9.2)", () => {
 
     it("verifies C++23 ABI struct layout table matches TypeScript LayoutIdx constants", async () => {
         using runtime = await loadChartplus();
-        expect(runtime.abiVersion.major).toBe(1);
-        expect(runtime.abiVersion.minor).toBe(9);
-        expect(runtime.abiVersion.patch).toBe(2);
+        expect(runtime.abiVersion.major).toBe(0);
+        expect(runtime.abiVersion.minor).toBe(2);
+        expect(runtime.abiVersion.patch).toBe(4);
         expect(runtime.abiVersion.structAbi).toBeGreaterThanOrEqual(1);
-        expect(runtime.versionString).toBe("1.9.2");
+        expect(runtime.versionString).toBe("0.2.4");
+
+        expect(runtime.checkAbiCompatibility(0, 2, 1)).toBe(true);
+        expect(runtime.checkAbiCompatibility(0, 1, 1)).toBe(true);
+        expect(runtime.checkAbiCompatibility(0, 99, 1)).toBe(false);
+        expect(runtime.checkAbiCompatibility(99, 0, 1)).toBe(false);
+
+        const caps = runtime.getAbiCapabilities();
+        expect(caps.chartTypeCount).toBe(31);
+        expect(caps.pointerWidthBytes).toBe(4);
+        expect((caps.featureFlags & CpAbiFeatureFlag.LEGEND_TOGGLE) !== 0).toBe(true);
+        expect((caps.featureFlags & CpAbiFeatureFlag.SVG_EXPORT) !== 0).toBe(true);
+        expect(caps.maxStringBytes).toBeGreaterThan(0);
+        expect(caps.maxElementCount).toBeGreaterThan(0);
 
         const margins = runtime.getDefaultMargins();
         expect(margins).toEqual({ left: 56, right: 20, top: 24, bottom: 40 });
@@ -311,7 +330,7 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v1.9.2)", () => {
         expect(stats.maxY).toBeGreaterThan(stats.minY);
     });
 
-    it("validates all 19 extended charts, circular chart audit, and CompositeChart in v1.9.2", async () => {
+    it("validates all 22 extended charts, circular chart audit, and CompositeChart in v0.2.4", async () => {
         using runtime = await loadChartplus();
         const vp = { width: 800, height: 450 };
 
@@ -503,6 +522,68 @@ describe("ChartplusJS WebAssembly C ABI & Engine Integration (v1.9.2)", () => {
         expect(sunburst.computeLegendItems(vp)[1]!.visible).toBe(true);
         expect(sunburst.exportSvg(vp)).toContain("<svg");
         expect(() => sunburst.addNode({ id: "k8s", value: 10 })).toThrow();
+
+        using sankey = new SankeyChart(
+            runtime,
+            { title: "Energy Sankey" },
+            { colorMode: CpSankeyLinkColorMode.GRADIENT_MIDPOINT },
+        );
+        sankey.setGraph(
+            [
+                { id: "geo", label: "Geothermal", color: "#38bdf8" },
+                { id: "grid", label: "Grid" },
+                { id: "homes", label: "Homes" },
+            ],
+            [
+                { sourceId: "geo", targetId: "grid", value: 46 },
+                { sourceId: "grid", targetId: "homes", value: 46 },
+            ],
+        );
+        expect(sankey.chartType).toBe(CpChartType.SANKEY);
+        expect(sankey.hasCartesianAxes()).toBe(false);
+        expect(sankey.getPrimaryDataBounds()).toBeNull();
+        expect(sankey.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        sankey.setNodeVisible(0, false);
+        expect(sankey.computeLegendItems(vp)[0]!.visible).toBe(false);
+        sankey.setNodeVisible(0, true);
+        expect(sankey.exportSvg(vp)).toContain("<svg");
+        expect(() =>
+            sankey.addLink({ sourceId: "geo", targetId: "geo", value: 10 }),
+        ).toThrow();
+
+        using treemap = new TreemapChart(runtime, { title: "Sector Treemap" });
+        treemap.setNodes([
+            { id: "agri", label: "Agriculture", color: "#22c55e" },
+            { id: "tea", parentId: "agri", label: "Tea", value: 38 },
+            { id: "horti", parentId: "agri", label: "Horticulture", value: 31 },
+            { id: "energy", label: "Clean Energy", value: 45 },
+        ]);
+        expect(treemap.chartType).toBe(CpChartType.TREEMAP);
+        expect(treemap.hasCartesianAxes()).toBe(false);
+        expect(treemap.getPrimaryDataBounds()).toBeNull();
+        expect(treemap.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        treemap.setBranchVisible(1, false);
+        expect(treemap.computeLegendItems(vp)[1]!.visible).toBe(false);
+        treemap.setNodeVisible(3, true);
+        expect(treemap.exportSvg(vp)).toContain("<svg");
+        expect(() => treemap.addNode({ id: "neg", value: -5 })).toThrow();
+
+        using calendar = new CalendarHeatmapChart(
+            runtime,
+            { title: "2024 Activity" },
+            { colorRamp: CpCalendarColorRamp.VIRIDIS, weekStartsMonday: true },
+        );
+        calendar.setSamples([
+            { year: 2024, month: 2, day: 28, value: 3 },
+            { year: 2024, month: 2, day: 29, value: 9 },
+            { year: 2024, month: 3, day: 1, value: 5 },
+        ]);
+        expect(calendar.chartType).toBe(CpChartType.CALENDAR_HEATMAP);
+        expect(calendar.hasCartesianAxes()).toBe(false);
+        expect(calendar.getPrimaryDataBounds()).toBeNull();
+        expect(calendar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(4);
+        expect(calendar.exportSvg(vp)).toContain("<svg");
+        expect(() => calendar.addSample({ year: 2025, month: 2, day: 29, value: 1 })).toThrow();
 
         // Multi-Layer CompositeChart
         using baseLine = new LineChart(runtime);

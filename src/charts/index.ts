@@ -1,6 +1,6 @@
 /**
  * @file src/charts/index.ts
- * @description Barrel re-exporting all 30 ChartplusJS chart kernels and `CompositeChart`.
+ * @description Barrel re-exporting all 33 ChartplusJS chart kernels and `CompositeChart`.
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
  */
@@ -22,12 +22,15 @@ export { LineChart, LiveTelemetryChart } from "./chart_line.js";
 export { PieChart } from "./chart_pie.js";
 export { ScatterChart } from "./chart_scatter.js";
 export {
+    CalendarHeatmapChart,
     FunnelChart,
     GanttChart,
     PolarChart,
     RadarChart,
+    SankeyChart,
     SmithChart,
     SunburstChart,
+    TreemapChart,
     WaterfallChart,
     WindRoseChart,
 } from "./chart_specialized.js";

@@ -1,10 +1,10 @@
 {
   "sourceRepo": "local",
   "coreCommit": "local-dev",
-  "releaseTag": "v1.9.2",
-  "builtAt": "2026-12-13T15:37:34.700Z",
+  "releaseTag": "v0.2.4",
+  "builtAt": "2026-12-14T08:04:01.833Z",
   "sha256": {
-    "chartplus_wasm.wasm": "0659c041466339e5e34ff5dd0bab7aba697d6d1f69915e26c5894edc61339855",
-    "chartplus_wasm.js": "44b8395160f3f94cc1aa74924fb051fdffc885fe2c22c11097e5e80f79e640c0"
+    "chartplus_wasm.wasm": "f5413560984a049815f3e20bb3292b300397511e53f230f080dd43a1a7866706",
+    "chartplus_wasm.js": "58afa68eea662fde5f0a3caf90dd182ba078720353a946fc490a8703c9f3b9ee"
   }
 }

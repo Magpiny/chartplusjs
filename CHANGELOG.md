@@ -2,6 +2,21 @@
 
 All notable changes to `chartplusjs` are documented in this file.
 
+## [0.2.4] - 2026-12-14
+
+### Added
+- **Full Feature Parity with `chartplus` `v0.2.4` (33 Charts Total):**
+  - `SankeyChart` (`CpChartType.SANKEY`): directed weighted flow diagrams with barycenter crossing minimization, `CpSankeyLinkColorMode`, `addNode()`, `addLink()`, `setGraph()`, and `setNodeVisible()`.
+  - `TreemapChart` (`CpChartType.TREEMAP`): squarified hierarchical treemaps with group headers, `addNode()`, `setNodes()`, `setNodeVisible()`, and `setBranchVisible()`, plus an interactive **Treemap** tab in the VitePress Live Playground.
+  - `CalendarHeatmapChart` (`CpChartType.CALENDAR_HEATMAP`): GitHub-style daily activity matrices with `CpCalendarColorRamp`, Monday/Sunday week start, `addSample()`, and bulk `setSamples()`.
+- **ABI Compatibility & Capabilities Introspection:**
+  - Added `ChartplusRuntime.checkAbiCompatibility()`, `ChartplusRuntime.getAbiCapabilities()`, `AbiCapabilities`, and `CpAbiFeatureFlag`.
+- **Dedicated `chartplusjs/abi` Subpath Export:** Moved runtime `LayoutIdx` into `chartplusjs/abi` while keeping TypeScript `LayoutIdx` type re-exported from root.
+
+### Fixed & Improved
+- **Ultra-Lean JS & WASM Footprint:** Inlined `LayoutIdx.*` numeric offsets at build time, converted enums to zero-reverse-mapping `as const` objects, removed 27 per-instance offset fields from `Canvas2DRenderer`, and unified `attachInteractiveCanvas()` onto `ChartCanvasHost` — cutting `dist/index.js` to **72 KB minified / ~19.1 KB gzipped** (beating uPlot's 21.34 KB) alongside the **-26.4% LTO WASM binary** (`710 KB`).
+- **Performance & Security:** Cached default viewport margins in `ChartplusRuntime`, added bounds-checking in `Canvas2DRenderer.traceVertices`, guarded `ScratchArena` against use-after-dispose / invalid alignment / oversized allocations, and added dedicated security, memory-leak, and data-integrity tests.
+
 ## [1.9.2] - 2026-12-13
 
 ### Added

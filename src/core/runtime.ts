@@ -26,6 +26,7 @@ import type {
     RadialChartConfig,
 } from "../types/chart_config.js";
 import type {
+    AbiCapabilities,
     AbiVersion,
     ColorInput,
     ColorRgba,
@@ -149,6 +150,10 @@ export class ChartplusRuntime implements Disposable {
     public readonly abiVersion: Readonly<AbiVersion>;
     public readonly versionString: string;
     private readonly arena: ScratchArena;
+    private cachedDefaultMargins:
+        | { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
+        | null = null;
+    private disposed = false;
 
     /** Creates a runtime wrapper around instantiated Emscripten WASM exports. */
     public constructor(exports: ChartplusWasmExports) {
@@ -165,6 +170,9 @@ export class ChartplusRuntime implements Disposable {
 
     /** Executes `fn` inside a nested-safe scratch allocation scope and unwinds automatically. */
     public withScratch<T>(fn: (arena: ScratchArena) => T): T {
+        if (this.disposed) {
+            throw new Error("ChartplusRuntime has already been destroyed.");
+        }
         const saved = this.arena.saveOffset();
         try {
             return fn(this.arena);
@@ -183,20 +191,66 @@ export class ChartplusRuntime implements Disposable {
         return { ...this.abiVersion };
     }
 
-    /** Queries the C++ engine's default viewport margins in CSS pixels. */
-    public getDefaultMargins(): { left: number; right: number; top: number; bottom: number } {
+    /**
+     * Validates that the loaded WASM engine is binary-compatible with
+     * `(expectedMajor, expectedMinor, expectedStructAbi)`.
+     */
+    public checkAbiCompatibility(
+        expectedMajor: number,
+        expectedMinor: number,
+        expectedStructAbi = 1,
+    ): boolean {
+        return (
+            this.exports._CpCheckAbiCompatibility(
+                expectedMajor,
+                expectedMinor,
+                expectedStructAbi,
+            ) === (CpStatus.OK as number)
+        );
+    }
+
+    /** Queries the loaded WASM engine's ABI capabilities, limits, and feature bitmask. */
+    public getAbiCapabilities(): AbiCapabilities {
         return this.withScratch((arena) => {
-            const ptr = arena.alloc(this.layout[LayoutIdx.SIZE_MARGINS]!, 8);
-            this.exports._CpWasmDefaultMargins(ptr);
-            const f64 = this.exports.HEAPF64;
-            const base = ptr >> 3;
+            const CAPS_SIZE = 48;
+            const ptr = arena.zero(CAPS_SIZE, 8);
+            this.exports.HEAPU32[ptr >> 2] = CAPS_SIZE;
+            const status = this.exports._CpGetAbiCapabilities(ptr);
+            this.checkStatus(status, "CpGetAbiCapabilities");
+            const u32 = this.exports.HEAPU32;
+            const i32 = ptr >> 2;
+            const maxStrLo = u32[i32 + 4]!;
+            const maxStrHi = u32[i32 + 5]!;
+            const maxElemLo = u32[i32 + 6]!;
+            const maxElemHi = u32[i32 + 7]!;
             return {
-                left: f64[base]!,
-                right: f64[base + 1]!,
-                top: f64[base + 2]!,
-                bottom: f64[base + 3]!,
+                structSize: u32[i32]!,
+                chartTypeCount: u32[i32 + 1]!,
+                pointerWidthBytes: u32[i32 + 2]!,
+                featureFlags: u32[i32 + 3]!,
+                maxStringBytes: maxStrLo + maxStrHi * 0x1_0000_0000,
+                maxElementCount: maxElemLo + maxElemHi * 0x1_0000_0000,
             };
         });
+    }
+
+    /** Queries (and caches) the C++ engine's default viewport margins in CSS pixels. */
+    public getDefaultMargins(): { left: number; right: number; top: number; bottom: number } {
+        if (this.cachedDefaultMargins === null) {
+            this.cachedDefaultMargins = this.withScratch((arena) => {
+                const ptr = arena.alloc(this.layout[LayoutIdx.SIZE_MARGINS]!, 8);
+                this.exports._CpWasmDefaultMargins(ptr);
+                const f64 = this.exports.HEAPF64;
+                const base = ptr >> 3;
+                return {
+                    left: f64[base]!,
+                    right: f64[base + 1]!,
+                    top: f64[base + 2]!,
+                    bottom: f64[base + 3]!,
+                };
+            });
+        }
+        return { ...this.cachedDefaultMargins };
     }
 
     /** Resolves and clamps a user-supplied `Viewport` into a safe `ResolvedViewport`. */
@@ -245,24 +299,26 @@ export class ChartplusRuntime implements Disposable {
         const u32 = this.exports.HEAPU32;
         const f64 = this.exports.HEAPF64;
 
-        if (titlePtr !== null) u32[(ptr + L[LayoutIdx.OFF_CFG_TITLE]!) >> 2] = titlePtr;
-        if (subtitlePtr !== null) u32[(ptr + L[LayoutIdx.OFF_CFG_SUBTITLE]!) >> 2] = subtitlePtr;
-        if (xTitlePtr !== null) u32[(ptr + L[LayoutIdx.OFF_CFG_X_TITLE]!) >> 2] = xTitlePtr;
-        if (yTitlePtr !== null) u32[(ptr + L[LayoutIdx.OFF_CFG_Y_TITLE]!) >> 2] = yTitlePtr;
-        if (secYTitlePtr !== null) u32[(ptr + L[LayoutIdx.OFF_CFG_SEC_Y_TITLE]!) >> 2] = secYTitlePtr;
+        const setU8 = (base: number, idx: LayoutIdx, v?: boolean): void => {
+            if (v !== undefined) u8[base + L[idx]!] = v ? 1 : 0;
+        };
+        const setF64 = (base: number, idx: LayoutIdx, v?: number): void => {
+            if (v !== undefined) f64[(base + L[idx]!) >> 3] = v;
+        };
+        const setU32 = (base: number, idx: LayoutIdx, v: number | null): void => {
+            if (v !== null) u32[(base + L[idx]!) >> 2] = v;
+        };
 
-        if (cfg.hasSecondaryYAxis !== undefined) {
-            u8[ptr + L[LayoutIdx.OFF_CFG_HAS_SEC_Y]!] = cfg.hasSecondaryYAxis ? 1 : 0;
-        }
-        if (cfg.showGrid !== undefined) {
-            u8[ptr + L[LayoutIdx.OFF_CFG_SHOW_GRID]!] = cfg.showGrid ? 1 : 0;
-        }
-        if (cfg.showLegend !== undefined) {
-            u8[ptr + L[LayoutIdx.OFF_CFG_SHOW_LEGEND]!] = cfg.showLegend ? 1 : 0;
-        }
-        if (cfg.highlightZeroOrigin !== undefined) {
-            u8[ptr + L[LayoutIdx.OFF_CFG_HIGHLIGHT_ZERO]!] = cfg.highlightZeroOrigin ? 1 : 0;
-        }
+        setU32(ptr, LayoutIdx.OFF_CFG_TITLE, titlePtr);
+        setU32(ptr, LayoutIdx.OFF_CFG_SUBTITLE, subtitlePtr);
+        setU32(ptr, LayoutIdx.OFF_CFG_X_TITLE, xTitlePtr);
+        setU32(ptr, LayoutIdx.OFF_CFG_Y_TITLE, yTitlePtr);
+        setU32(ptr, LayoutIdx.OFF_CFG_SEC_Y_TITLE, secYTitlePtr);
+
+        setU8(ptr, LayoutIdx.OFF_CFG_HAS_SEC_Y, cfg.hasSecondaryYAxis);
+        setU8(ptr, LayoutIdx.OFF_CFG_SHOW_GRID, cfg.showGrid);
+        setU8(ptr, LayoutIdx.OFF_CFG_SHOW_LEGEND, cfg.showLegend);
+        setU8(ptr, LayoutIdx.OFF_CFG_HIGHLIGHT_ZERO, cfg.highlightZeroOrigin);
 
         const rawScale = cfg.scaleMode;
         if (rawScale !== undefined) {
@@ -301,29 +357,16 @@ export class ChartplusRuntime implements Disposable {
                             ? CpLiveWindowMode.PAGED_SWEEP
                             : CpLiveWindowMode.SLIDING_DURATION;
             }
-            if (live.windowDuration !== undefined) {
-                f64[(base + L[LayoutIdx.OFF_LIVE_DURATION]!) >> 3] = live.windowDuration;
-            }
+            setF64(base, LayoutIdx.OFF_LIVE_DURATION, live.windowDuration);
             if (live.windowSampleCount !== undefined) {
                 u32[(base + L[LayoutIdx.OFF_LIVE_SAMPLES]!) >> 2] = live.windowSampleCount;
             }
-            if (live.yHeadroomRatio !== undefined) {
-                f64[(base + L[LayoutIdx.OFF_LIVE_HEADROOM]!) >> 3] = live.yHeadroomRatio;
-            }
-            if (live.includeZeroOrigin !== undefined) {
-                u8[base + L[LayoutIdx.OFF_LIVE_ZERO]!] = live.includeZeroOrigin ? 1 : 0;
-            }
-            if (live.adaptiveGridDensity !== undefined) {
-                u8[base + L[LayoutIdx.OFF_LIVE_ADAPTIVE]!] = live.adaptiveGridDensity ? 1 : 0;
-            }
-            if (live.minLabelFontPt !== undefined) {
-                f64[(base + L[LayoutIdx.OFF_LIVE_MIN_FONT]!) >> 3] = live.minLabelFontPt;
-            }
-            if (
-                live.pageAdvanceRatio !== undefined &&
-                L.length > (LayoutIdx.OFF_LIVE_PAGE_ADVANCE as number)
-            ) {
-                f64[(base + L[LayoutIdx.OFF_LIVE_PAGE_ADVANCE]!) >> 3] = live.pageAdvanceRatio;
+            setF64(base, LayoutIdx.OFF_LIVE_HEADROOM, live.yHeadroomRatio);
+            setU8(base, LayoutIdx.OFF_LIVE_ZERO, live.includeZeroOrigin);
+            setU8(base, LayoutIdx.OFF_LIVE_ADAPTIVE, live.adaptiveGridDensity);
+            setF64(base, LayoutIdx.OFF_LIVE_MIN_FONT, live.minLabelFontPt);
+            if (L.length > (LayoutIdx.OFF_LIVE_PAGE_ADVANCE as number)) {
+                setF64(base, LayoutIdx.OFF_LIVE_PAGE_ADVANCE, live.pageAdvanceRatio);
             }
         }
 
@@ -339,18 +382,10 @@ export class ChartplusRuntime implements Disposable {
                           ? CpRenderDimension.DIM_3D
                           : CpRenderDimension.DIM_2D;
             }
-            if (proj?.depthPixels !== undefined) {
-                f64[(base + L[LayoutIdx.OFF_3D_DEPTH]!) >> 3] = proj.depthPixels;
-            }
-            if (proj?.angleDeg !== undefined) {
-                f64[(base + L[LayoutIdx.OFF_3D_ANGLE]!) >> 3] = proj.angleDeg;
-            }
-            if (proj?.topLightFactor !== undefined) {
-                f64[(base + L[LayoutIdx.OFF_3D_TOP_LIGHT]!) >> 3] = proj.topLightFactor;
-            }
-            if (proj?.sideShadeFactor !== undefined) {
-                f64[(base + L[LayoutIdx.OFF_3D_SIDE_SHADE]!) >> 3] = proj.sideShadeFactor;
-            }
+            setF64(base, LayoutIdx.OFF_3D_DEPTH, proj?.depthPixels);
+            setF64(base, LayoutIdx.OFF_3D_ANGLE, proj?.angleDeg);
+            setF64(base, LayoutIdx.OFF_3D_TOP_LIGHT, proj?.topLightFactor);
+            setF64(base, LayoutIdx.OFF_3D_SIDE_SHADE, proj?.sideShadeFactor);
         }
 
         this.writeAxisConfig(ptr + L[LayoutIdx.OFF_CFG_X_AXIS]!, cfg.xAxisConfig ?? cfg.xAxis);
@@ -385,72 +420,53 @@ export class ChartplusRuntime implements Disposable {
         const u32 = this.exports.HEAPU32;
         const f64 = this.exports.HEAPF64;
 
-        if (options.scale !== undefined) {
-            f64[(optPtr + L[LayoutIdx.OFF_EXP_SCALE]!) >> 3] = options.scale;
-        }
-        if (options.dpi !== undefined) {
-            f64[(optPtr + L[LayoutIdx.OFF_EXP_DPI]!) >> 3] = options.dpi;
-        }
-        if (options.transparentBackground !== undefined) {
-            u8[optPtr + L[LayoutIdx.OFF_EXP_TRANSPARENT]!] = options.transparentBackground ? 1 : 0;
-        }
-        if (options.deterministic !== undefined) {
-            u8[optPtr + L[LayoutIdx.OFF_EXP_DETERMINISTIC]!] = options.deterministic ? 1 : 0;
-        }
-        if (options.compressPdf !== undefined) {
-            u8[optPtr + L[LayoutIdx.OFF_EXP_COMPRESS_PDF]!] = options.compressPdf ? 1 : 0;
-        }
-        if (options.svgResponsive !== undefined) {
-            u8[optPtr + L[LayoutIdx.OFF_EXP_SVG_RESPONSIVE]!] = options.svgResponsive ? 1 : 0;
-        }
-        if (options.linearAlphaBlend !== undefined) {
-            u8[optPtr + L[LayoutIdx.OFF_EXP_LINEAR_ALPHA]!] = options.linearAlphaBlend ? 1 : 0;
-        }
+        const setF64 = (idx: LayoutIdx, v?: number): void => {
+            if (v !== undefined) f64[(optPtr + L[idx]!) >> 3] = v;
+        };
+        const setBool = (idx: LayoutIdx, v?: boolean): void => {
+            if (v !== undefined) u8[optPtr + L[idx]!] = v ? 1 : 0;
+        };
+        const setI32 = (idx: LayoutIdx, v?: number): void => {
+            if (v !== undefined) i32[(optPtr + L[idx]!) >> 2] = v;
+        };
+        const setU32 = (idx: LayoutIdx, v?: number): void => {
+            if (v !== undefined) u32[(optPtr + L[idx]!) >> 2] = v;
+        };
+
+        setF64(LayoutIdx.OFF_EXP_SCALE, options.scale);
+        setF64(LayoutIdx.OFF_EXP_DPI, options.dpi);
+        setBool(LayoutIdx.OFF_EXP_TRANSPARENT, options.transparentBackground);
+        setBool(LayoutIdx.OFF_EXP_DETERMINISTIC, options.deterministic);
+        setBool(LayoutIdx.OFF_EXP_COMPRESS_PDF, options.compressPdf);
+        setBool(LayoutIdx.OFF_EXP_SVG_RESPONSIVE, options.svgResponsive);
+        setBool(LayoutIdx.OFF_EXP_LINEAR_ALPHA, options.linearAlphaBlend);
         if (options.floatPrecision !== undefined) {
             u8[optPtr + L[LayoutIdx.OFF_EXP_PRECISION]!] = options.floatPrecision & 0xff;
         }
-        if (options.compression !== undefined) {
-            i32[(optPtr + L[LayoutIdx.OFF_EXP_COMPRESSION]!) >> 2] = options.compression;
-        }
-        if (options.svgTextMode !== undefined) {
-            i32[(optPtr + L[LayoutIdx.OFF_EXP_SVG_TEXT_MODE]!) >> 2] = options.svgTextMode;
-        }
-        if (options.pdfPageSize !== undefined) {
-            i32[(optPtr + L[LayoutIdx.OFF_EXP_PDF_PAGE_SIZE]!) >> 2] = options.pdfPageSize;
-        }
-        if (options.pdfOrientation !== undefined) {
-            i32[(optPtr + L[LayoutIdx.OFF_EXP_PDF_ORIENT]!) >> 2] = options.pdfOrientation;
-        }
-        if (options.pdfMarginMm !== undefined) {
-            f64[(optPtr + L[LayoutIdx.OFF_EXP_PDF_MARGIN_MM]!) >> 3] = options.pdfMarginMm;
-        }
-        if (options.pdfCustomWidthMm !== undefined) {
-            f64[(optPtr + L[LayoutIdx.OFF_EXP_PDF_CUSTOM_W]!) >> 3] = options.pdfCustomWidthMm;
-        }
-        if (options.pdfCustomHeightMm !== undefined) {
-            f64[(optPtr + L[LayoutIdx.OFF_EXP_PDF_CUSTOM_H]!) >> 3] = options.pdfCustomHeightMm;
-        }
-        if (options.maxPixelDim !== undefined) {
-            u32[(optPtr + L[LayoutIdx.OFF_EXP_MAX_PIXEL_DIM]!) >> 2] = options.maxPixelDim;
-        }
-        if (options.maxOutputBytes !== undefined) {
-            u32[(optPtr + L[LayoutIdx.OFF_EXP_MAX_OUTPUT_BYTES]!) >> 2] = options.maxOutputBytes;
-        }
-        if (options.fontHandle !== undefined) {
-            u32[(optPtr + L[LayoutIdx.OFF_EXP_FONT]!) >> 2] = options.fontHandle;
-        }
-        if (fontFamilyPtr >= 0) {
-            u32[(optPtr + L[LayoutIdx.OFF_EXP_FONT_FAMILY]!) >> 2] = fontFamilyPtr;
-        }
-        if (titlePtr >= 0) u32[(optPtr + L[LayoutIdx.OFF_EXP_TITLE]!) >> 2] = titlePtr;
-        if (descPtr >= 0) u32[(optPtr + L[LayoutIdx.OFF_EXP_DESCRIPTION]!) >> 2] = descPtr;
-        if (authorPtr >= 0) u32[(optPtr + L[LayoutIdx.OFF_EXP_AUTHOR]!) >> 2] = authorPtr;
+        setI32(LayoutIdx.OFF_EXP_COMPRESSION, options.compression);
+        setI32(LayoutIdx.OFF_EXP_SVG_TEXT_MODE, options.svgTextMode);
+        setI32(LayoutIdx.OFF_EXP_PDF_PAGE_SIZE, options.pdfPageSize);
+        setI32(LayoutIdx.OFF_EXP_PDF_ORIENT, options.pdfOrientation);
+        setF64(LayoutIdx.OFF_EXP_PDF_MARGIN_MM, options.pdfMarginMm);
+        setF64(LayoutIdx.OFF_EXP_PDF_CUSTOM_W, options.pdfCustomWidthMm);
+        setF64(LayoutIdx.OFF_EXP_PDF_CUSTOM_H, options.pdfCustomHeightMm);
+        setU32(LayoutIdx.OFF_EXP_MAX_PIXEL_DIM, options.maxPixelDim);
+        setU32(LayoutIdx.OFF_EXP_MAX_OUTPUT_BYTES, options.maxOutputBytes);
+        setU32(LayoutIdx.OFF_EXP_FONT, options.fontHandle);
+        if (fontFamilyPtr >= 0) setU32(LayoutIdx.OFF_EXP_FONT_FAMILY, fontFamilyPtr);
+        if (titlePtr >= 0) setU32(LayoutIdx.OFF_EXP_TITLE, titlePtr);
+        if (descPtr >= 0) setU32(LayoutIdx.OFF_EXP_DESCRIPTION, descPtr);
+        if (authorPtr >= 0) setU32(LayoutIdx.OFF_EXP_AUTHOR, authorPtr);
 
         return optPtr;
     }
 
     /** Releases the native WASM scratch arena owned by this runtime. */
     public destroy(): void {
+        if (this.disposed) {
+            return;
+        }
+        this.disposed = true;
         unregisterNativeFinalizer(this);
         this.arena.dispose();
     }

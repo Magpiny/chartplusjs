@@ -12,6 +12,7 @@ import type { Point2DInput, ResolvedViewport, ScreenPoint } from "../types/commo
 
 const DEFAULT_SCRATCH_BYTES = 64 * 1024;
 const MAX_RETAINED_SCRATCH_BYTES = 256 * 1024;
+const MAX_SINGLE_SCRATCH_BYTES = 256 * 1024 * 1024;
 
 /**
  * Reusable bump allocator backed by WASM linear memory (`_malloc` / `_free`).
@@ -27,6 +28,7 @@ export class ScratchArena {
     private capacity: number;
     private offset = 0;
     private retiredPtrs: number[] = [];
+    private disposed = false;
 
     /**
      * Allocates a new scratch arena with the specified initial byte capacity.
@@ -77,8 +79,14 @@ export class ScratchArena {
      * @returns Pointer offset inside WebAssembly linear memory.
      */
     public alloc(bytes: number, alignment = 8): number {
-        if (!Number.isFinite(bytes) || bytes < 0 || bytes > 0x3fffffff) {
-            throw new RangeError(`Invalid Wasm scratch allocation size: ${bytes}`);
+        if (this.disposed) {
+            throw new Error("Cannot allocate from a disposed Wasm scratch arena.");
+        }
+        if (!Number.isFinite(bytes) || bytes < 0 || bytes > MAX_SINGLE_SCRATCH_BYTES) {
+            throw new RangeError(`Invalid Wasm scratch allocation size: ${String(bytes)}`);
+        }
+        if (alignment < 1 || (alignment & (alignment - 1)) !== 0) {
+            throw new RangeError(`Invalid Wasm scratch alignment: ${String(alignment)}`);
         }
         const size = Math.max(Math.trunc(bytes), 1);
         let aligned = (this.offset + (alignment - 1)) & ~(alignment - 1);
@@ -217,6 +225,10 @@ export class ScratchArena {
 
     /** Frees all native WASM scratch memory owned by this arena. */
     public dispose(): void {
+        if (this.disposed) {
+            return;
+        }
+        this.disposed = true;
         this.reset();
         if (this.basePtr !== 0) {
             this.exports._free(this.basePtr);

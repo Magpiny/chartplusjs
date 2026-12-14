@@ -107,4 +107,14 @@ export interface AbiVersion {
     readonly structAbi: number;
 }
 
+/** Runtime ABI capabilities, safety limits, and feature bitmask reported by `getAbiCapabilities()`. */
+export interface AbiCapabilities {
+    readonly structSize: number;
+    readonly chartTypeCount: number;
+    readonly pointerWidthBytes: number;
+    readonly featureFlags: number;
+    readonly maxStringBytes: number;
+    readonly maxElementCount: number;
+}
+
 export type { LineHitResult } from "./series.js";

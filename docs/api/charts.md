@@ -1,6 +1,6 @@
 # Chart Classes & Series Specs
 
-All 30 chart classes extend [`ChartBase`](./runtime-and-core#chartbase) (which provides `hasCartesianAxes()`, `setLegendItemVisible()`, `exportSvg()`, `exportPdf()`, `exportPng()`, and `buildFrame()`) and implement `Disposable` (`using`). Non-Cartesian circular/stage charts (`PieChart`, `RadarChart`, `PolarChart`, `SmithChart`, `FunnelChart`, `WindRoseChart`, `SunburstChart`) accept `RadialChartConfig`.
+All 33 chart classes extend [`ChartBase`](./runtime-and-core#chartbase) (which provides `hasCartesianAxes()`, `setLegendItemVisible()`, `exportSvg()`, `exportPdf()`, `exportPng()`, and `buildFrame()`) and implement `Disposable` (`using`). Non-Cartesian circular/flow/hierarchical/calendar charts (`PieChart`, `RadarChart`, `PolarChart`, `SmithChart`, `FunnelChart`, `WindRoseChart`, `SunburstChart`, `SankeyChart`, `TreemapChart`, `CalendarHeatmapChart`) accept `RadialChartConfig`.
 
 | # | Class | C++ Kernel | Constructor |
 | :---: | :--- | :--- | :--- |

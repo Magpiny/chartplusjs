@@ -13,21 +13,7 @@ import type { ChartplusRuntime } from "../core/runtime.js";
 import type { ChartConfig } from "../types/chart_config.js";
 import type { OhlcSample } from "../types/series.js";
 import type { OhlcVolumeSample } from "../types/series_extended.js";
-
-function createHandle(
-    runtime: ChartplusRuntime,
-    config: ChartConfig | undefined,
-    createFn: (cfgPtr: number, outPtr: number) => number,
-    context: string,
-): number {
-    return runtime.withScratch((arena) => {
-        const cfgPtr = config ? runtime.writeChartConfig(arena, config) : 0;
-        const outPtr = arena.alloc(4, 4);
-        const status = createFn(cfgPtr, outPtr);
-        runtime.checkStatus(status, context);
-        return runtime.exports.HEAPU32[outPtr >> 2]!;
-    });
-}
+import { createExtHandle as createHandle } from "./marshaling.js";
 
 /**
  * Heikin-Ashi averaged financial candlestick chart that smooths price noise

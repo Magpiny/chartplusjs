@@ -1,6 +1,6 @@
 /**
  * @file src/index.ts
- * @description Public entry point for `chartplusjs` (`v1.9.2`): 30 chart classes,
+ * @description Public entry point for `chartplusjs` (`v0.2.4`): 33 chart classes,
  *              `CompositeChart`, native SVG/PDF/PNG exporters, browser download/clipboard
  *              helpers, lock-free telemetry, decimation, and zero-GC Canvas2D rendering.
  * @author Magpiny <magpinytech@gmail.com>
@@ -9,7 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export * from "./types/enums.js";
-export { LayoutIdx, type StructLayoutTable } from "./abi/layout-indices.js";
+export type { LayoutIdx, StructLayoutTable } from "./abi/layout-indices.js";
 export type {
     ChartplusWasmExports,
     EmscriptenModuleFactory,

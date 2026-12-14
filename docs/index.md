@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: "ChartplusJS"
-  text: "30 Fast 2D/3D Charts + SVG, PNG & PDF Export"
+  text: "33 Fast 2D/3D Charts + SVG, PNG & PDF Export"
   tagline: "Built with C++23 & WebAssembly so your dashboards stay silky smooth from 10 points to 100,000+ live readings — with zero runtime dependencies."
   image:
     src: /logo.png
@@ -16,7 +16,7 @@ hero:
       text: Live Playground
       link: /playground
     - theme: alt
-      text: Explore All 30 Charts
+      text: Explore All 33 Charts
       link: /charts/line-and-area
     - theme: alt
       text: Technical API Docs (TypeDoc)
@@ -24,8 +24,8 @@ hero:
       target: _self
 
 features:
-  - title: 30 Scientific, Financial & Business Charts
-    details: Line & Area, Scatter, Column, Bar, Combo, Candlestick, Heikin-Ashi, Renko, Kagi, Volume Profile, Pie, Doughnut, Heatmap, Histogram, Box & Whisker, Violin, Bubble, Contour, Error Bar, Horizon, Radar, Gantt, Waterfall, Polar, Smith, Funnel, Wind Rose, Sunburst, Live Telemetry, and Composite Overlays.
+  - title: 33 Scientific, Financial & Business Charts
+    details: Line & Area, Scatter, Column, Bar, Combo, Candlestick, Heikin-Ashi, Renko, Kagi, Volume Profile, Pie, Doughnut, Heatmap, Calendar Heatmap, Histogram, Box & Whisker, Violin, Bubble, Contour, Error Bar, Horizon, Radar, Gantt, Waterfall, Polar, Smith, Funnel, Wind Rose, Sunburst, Sankey, Treemap, Live Telemetry, and Composite Overlays.
   - title: Built-In SVG, PNG, PDF & Clipboard Export
     details: Export publication-grade vector SVG, multi-page vector PDF reports, Retina PNGs, or copy directly to the clipboard (including Safari) with a single function call.
   - title: 10 kHz+ Real-Time Streaming & Zero-GC Rendering
@@ -33,6 +33,12 @@ features:
   - title: Works Everywhere JavaScript Runs
     details: Drop into Vite, React, Next.js, Webpack, Web Workers, Node.js (ESM & CJS), pnpm, Bun, and Deno — with deterministic Symbol.dispose cleanup and FinalizationRegistry safety.
 ---
+
+::: tip What's New in v0.2.4
+- **3 New Charts (33 Total):** Build **`SankeyChart`** flow diagrams, **`TreemapChart`** hierarchical breakdowns (try it live in the [Interactive Playground](/playground)!), and GitHub-style **`CalendarHeatmapChart`** activity grids right out of the box.
+- **Smaller & Faster to Load (~19.1 KB Gzipped):** Trimmed the JavaScript bundle down to **~19.1 KB gzipped** (`72 KB` minified) and shrank the WebAssembly binary by **26%** (`965 KB` → **`710 KB`**) for faster page loads.
+- **Safer, Cleaner & Easier to Inspect:** Added runtime compatibility and capability checks (`checkAbiCompatibility()` and `getAbiCapabilities()`), cached default layout margins for smoother frames, and added dedicated memory-leak and data-integrity tests.
+:::
 
 ## Install & Scaffold in Seconds (`pnpm` + Vite + React + TypeScript)
 
@@ -59,7 +65,7 @@ deno add npm:chartplusjs
 
 :::
 
-## Complete 30-Chart Visual Gallery
+## Complete 33-Chart Visual Gallery
 
 Click any card below for step-by-step Vite + React + TypeScript + `pnpm` code and options.
 
@@ -281,7 +287,7 @@ Ultra-compact multi-lane folded time-series telemetry for comparing dozens of me
 
 </div>
 
-### Specialized, Engineering & Composite Overlays (21–30)
+### Specialized, Engineering & Composite Overlays (21–33)
 
 <div class="cp-showcase-grid">
 
@@ -367,9 +373,39 @@ Concentric hierarchical part-to-whole rings for nested budgets, disk trees, and 
 
 <div class="cp-showcase-card">
 
+[![Sankey Flow Diagram](/showcase/sankey.png)](./charts/specialized-and-engineering#29-sankey-flow-diagram)
+
+### [29. Sankey Flow Diagram](./charts/specialized-and-engineering#29-sankey-flow-diagram)
+
+Directed weighted flow ribbons with barycenter crossing minimization and source/target/gradient coloring.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Squarified Treemap](/showcase/treemap.png)](./charts/specialized-and-engineering#30-squarified-treemap)
+
+### [30. Squarified Treemap](./charts/specialized-and-engineering#30-squarified-treemap)
+
+Hierarchical space-filling rectangles with group headers and interactive branch visibility toggling.
+
+</div>
+
+<div class="cp-showcase-card">
+
+[![Calendar Heatmap](/showcase/calendar_heatmap.png)](./charts/specialized-and-engineering#31-calendar-heatmap)
+
+### [31. Calendar Heatmap](./charts/specialized-and-engineering#31-calendar-heatmap)
+
+GitHub-style daily activity matrices with 5 color ramps, Monday/Sunday week alignment, and leap-year validation.
+
+</div>
+
+<div class="cp-showcase-card">
+
 [![Doughnut Chart](/showcase/doughnut.png)](./charts/pie-and-doughnut)
 
-### [29. Annular Doughnut](./charts/pie-and-doughnut)
+### [32. Annular Doughnut](./charts/pie-and-doughnut)
 
 Dedicated annular cutout mode with outer leader lines, percentages, and 3D depth.
 
@@ -379,7 +415,7 @@ Dedicated annular cutout mode with outer leader lines, percentages, and 3D depth
 
 [![Composite Chart](/showcase/composite.png)](./charts/composite-overlays)
 
-### [30. Composite Multi-Layer Overlay](./charts/composite-overlays)
+### [33. Composite Multi-Layer Overlay](./charts/composite-overlays)
 
 Combine multiple charts onto shared primary & secondary Y-axes with per-layer visibility toggling.
 

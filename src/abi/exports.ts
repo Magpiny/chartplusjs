@@ -1,7 +1,7 @@
 /**
  * @file src/abi/exports.ts
  * @description TypeScript declarations for the compiled Emscripten WebAssembly C ABI
- *              exports produced by `chartplus_wasm` (v1.9.2, 30 charts + SVG/PDF/PNG export).
+ *              exports produced by `chartplus_wasm` (v0.2.4, 33 charts + SVG/PDF/PNG export).
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
  */
@@ -465,6 +465,97 @@ export interface ChartplusWasmExports {
         outNodeIdxPtr: number,
     ): number;
     _CpChartSunburstSetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
+    _CpCheckAbiCompatibility(
+        expectedMajor: number,
+        expectedMinor: number,
+        expectedStructAbi: number,
+    ): number;
+    _CpGetAbiCapabilities(outCapsPtr: number): number;
+    _CpWasmSankeyCreate(
+        configPtr: number,
+        nodeWidthPx: number,
+        nodePaddingPx: number,
+        linkOpacity: number,
+        curvature: number,
+        layoutIterations: number,
+        colorMode: number,
+        showLabels: number,
+        showValues: number,
+        outChartPtr: number,
+    ): number;
+    _CpWasmSankeyAddNode(
+        chart: number,
+        idPtr: number,
+        labelPtr: number,
+        hasLayer: number,
+        layer: number,
+        hasColor: number,
+        packedRgba: number,
+        visible: number,
+        outNodeIdxPtr: number,
+    ): number;
+    _CpWasmSankeyAddLink(
+        chart: number,
+        srcIdPtr: number,
+        dstIdPtr: number,
+        labelPtr: number,
+        value: number,
+        hasColor: number,
+        packedRgba: number,
+        visible: number,
+        outLinkIdxPtr: number,
+    ): number;
+    _CpChartSankeySetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
+    _CpWasmTreemapCreate(
+        configPtr: number,
+        outerPaddingPx: number,
+        innerPaddingPx: number,
+        headerHeightPx: number,
+        borderWidthPx: number,
+        showGroupHeaders: number,
+        showLabels: number,
+        showValues: number,
+        outChartPtr: number,
+    ): number;
+    _CpWasmTreemapAddNode(
+        chart: number,
+        idPtr: number,
+        parentIdPtr: number,
+        labelPtr: number,
+        value: number,
+        hasColor: number,
+        packedRgba: number,
+        visible: number,
+        outNodeIdxPtr: number,
+    ): number;
+    _CpChartTreemapSetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
+    _CpWasmCalendarHeatmapCreate(
+        configPtr: number,
+        colorRamp: number,
+        cellGapPx: number,
+        weekStartsMonday: number,
+        showMonthLabels: number,
+        showWeekdayLabels: number,
+        showEmptyDays: number,
+        hasMinOverride: number,
+        minOverride: number,
+        hasMaxOverride: number,
+        maxOverride: number,
+        outChartPtr: number,
+    ): number;
+    _CpWasmCalendarHeatmapAddSample(
+        chart: number,
+        year: number,
+        month: number,
+        day: number,
+        value: number,
+    ): number;
+    _CpWasmCalendarHeatmapSetSamples(
+        chart: number,
+        ymdTriplesPtr: number,
+        valuesPtr: number,
+        count: number,
+    ): number;
 
     // WASM struct-return & ABI introspection bridge
     _CpWasmGetAbiVersion(outVersionPtr: number): void;

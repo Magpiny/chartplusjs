@@ -20,6 +20,7 @@ import {
 import { LayoutIdx } from "../abi/layout-indices.js";
 import type { ScratchArena } from "../abi/scratch-arena.js";
 import type { ChartplusRuntime } from "../core/runtime.js";
+import type { ChartConfig, RadialChartConfig } from "../types/chart_config.js";
 import type {
     BarColumnOptions,
     CandlestickOptions,
@@ -48,7 +49,7 @@ function toDashStyle(v?: CpLineDashStyle | "solid" | "dashed" | "dotted"): numbe
 
 function toDecimation(
     v?: CpDecimationAlgorithm | "none" | "lttb" | "minmax",
-    fallback = CpDecimationAlgorithm.LTTB,
+    fallback: CpDecimationAlgorithm = CpDecimationAlgorithm.LTTB,
 ): number {
     if (typeof v === "number") return v;
     if (v === "none") return CpDecimationAlgorithm.NONE;
@@ -108,6 +109,20 @@ export function allocHandle(
         runtime.checkStatus(status, context);
         return runtime.exports.HEAPU32[outPtr >> 2]!;
     });
+}
+
+/** Allocates an extended chart handle after marshaling an optional `ChartConfig`/`RadialChartConfig`. */
+export function createExtHandle(
+    runtime: ChartplusRuntime,
+    config: ChartConfig | RadialChartConfig | undefined,
+    createFn: (cfgPtr: number, outPtr: number) => number,
+    context: string,
+): number {
+    return allocHandle(
+        runtime,
+        (arena, outPtr) => createFn(config ? runtime.writeChartConfig(arena, config) : 0, outPtr),
+        context,
+    );
 }
 
 export function writeLineSeriesSpec(

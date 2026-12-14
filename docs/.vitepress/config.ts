@@ -1,7 +1,7 @@
 /**
  * @file docs/.vitepress/config.ts
- * @description VitePress site configuration for ChartplusJS v1.9.2 — unified User Docs
- *              (all 30 charts + SVG/PNG/PDF export), Contributor Guide, and TypeDoc Technical API.
+ * @description VitePress site configuration for ChartplusJS v0.2.4 — unified User Docs
+ *              (all 33 charts + SVG/PNG/PDF export), Contributor Guide, and TypeDoc Technical API.
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
  */
@@ -15,7 +15,7 @@ const ROOT_DIST_ENTRY = fileURLToPath(new URL("../../dist/index.js", import.meta
 export default defineConfig({
     title: "ChartplusJS",
     description:
-        "30 fast, smooth 2D/3D WebAssembly charts + SVG, PNG, and PDF export for React, Vite, Web Workers, Node.js, Bun, and Deno.",
+        "33 fast, smooth 2D/3D WebAssembly charts + SVG, PNG, and PDF export for React, Vite, Web Workers, Node.js, Bun, and Deno.",
     base: "/chartplusjs/",
     cleanUrls: true,
     lastUpdated: true,
@@ -45,7 +45,7 @@ export default defineConfig({
         nav: [
             { text: "Playground", link: "/playground" },
             { text: "Guide", link: "/guide/getting-started", activeMatch: "/guide/" },
-            { text: "Charts (30)", link: "/charts/line-and-area", activeMatch: "/charts/" },
+            { text: "Charts (33)", link: "/charts/line-and-area", activeMatch: "/charts/" },
             { text: "Export", link: "/guide/exporting-svg-png-pdf" },
             {
                 text: "Technical API (TypeDoc)",
@@ -58,7 +58,7 @@ export default defineConfig({
                 activeMatch: "/contributing/",
             },
             {
-                text: "v1.9.2",
+                text: "v0.2.4",
                 items: [
                     {
                         text: "Technical API (TypeDoc)",
@@ -106,13 +106,13 @@ export default defineConfig({
                     ],
                 },
                 {
-                    text: "Extended 20 Charts (v1.9.2)",
+                    text: "Extended 23 Charts (v0.2.4)",
                     collapsed: false,
                     items: [
                         { text: "11–14. Financial Extended", link: "/charts/financial-extended" },
                         { text: "15–20. Statistical & Scientific", link: "/charts/statistical-and-scientific" },
-                        { text: "21–28. Specialized & Engineering", link: "/charts/specialized-and-engineering" },
-                        { text: "29–30. Composite Overlays", link: "/charts/composite-overlays" },
+                        { text: "21–31. Specialized & Engineering", link: "/charts/specialized-and-engineering" },
+                        { text: "32–33. Composite Overlays", link: "/charts/composite-overlays" },
                     ],
                 },
             ],
@@ -133,12 +133,12 @@ export default defineConfig({
                     ],
                 },
                 {
-                    text: "Extended 20 Charts (v1.9.2)",
+                    text: "Extended 23 Charts (v0.2.4)",
                     items: [
                         { text: "11–14. Heikin-Ashi, Renko, Kagi & Volume Profile", link: "/charts/financial-extended" },
                         { text: "15–20. Box, Violin, Bubble, Contour, Error Bar & Horizon", link: "/charts/statistical-and-scientific" },
-                        { text: "21–28. Radar, Gantt, Waterfall, Polar, Smith, Funnel, Wind Rose & Sunburst", link: "/charts/specialized-and-engineering" },
-                        { text: "29–30. Multi-Layer Composite Overlays", link: "/charts/composite-overlays" },
+                        { text: "21–31. Radar, Gantt, Waterfall, Polar, Smith, Funnel, Wind Rose, Sunburst, Sankey, Treemap & Calendar", link: "/charts/specialized-and-engineering" },
+                        { text: "32–33. Multi-Layer Composite Overlays", link: "/charts/composite-overlays" },
                     ],
                 },
                 {
@@ -154,7 +154,7 @@ export default defineConfig({
                     text: "API Reference",
                     items: [
                         { text: "Runtime, FrameList & Host", link: "/api/runtime-and-core" },
-                        { text: "Chart Classes & Specs (All 30)", link: "/api/charts" },
+                        { text: "Chart Classes & Specs (All 33)", link: "/api/charts" },
                         { text: "Telemetry, Decimation & Stats", link: "/api/telemetry-and-math" },
                         { text: "Enums, Types & Color Helpers", link: "/api/enums-and-types" },
                         { text: "Full Technical API (TypeDoc) ↗", link: "/typedoc/index.html", target: "_self" },

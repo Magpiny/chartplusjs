@@ -8,8 +8,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { LayoutIdx } from "../abi/layout-indices.js";
+import type { ScratchArena } from "../abi/scratch-arena.js";
+import { ChartCanvasHost } from "../dom/canvas_host.js";
 import { exportFrameToPdf, exportFrameToPng, exportFrameToSvg } from "../export/exporter.js";
-import { Canvas2DRenderer } from "../render/canvas2d_renderer.js";
 import { type CpChartType, CpStatus } from "../types/enums.js";
 import type {
     ChartConfig,
@@ -45,7 +46,6 @@ export abstract class ChartBase implements Disposable {
     public readonly runtime: ChartplusRuntime;
     protected handle: number;
     private ownedFrameList: FrameList | null = null;
-    private ownedRenderer: Canvas2DRenderer | null = null;
 
     protected constructor(runtime: ChartplusRuntime, handle: number) {
         this.runtime = runtime;
@@ -307,156 +307,21 @@ export abstract class ChartBase implements Disposable {
         canvas: HTMLCanvasElement,
         options: InteractiveCanvasOptions = {},
     ): InteractiveCanvasHandle {
-        const renderer = this.ensureOwnedRenderer();
-        const enableHover = options.enableHover ?? true;
-        const enableLegendToggle = options.enableLegendToggle ?? true;
-        let currentViewport: Viewport = { width: 800, height: 450 };
-        let disposed = false;
-        let rafId: number | null = null;
-
-        const paintNow = (): void => {
-            if (disposed || this.handle === 0) {
-                return;
-            }
-            const { width, height } = renderer.syncCanvasSize(canvas);
-            currentViewport = { width, height };
-            try {
-                const frameList = this.buildFrame(currentViewport);
-                renderer.renderFrameList(canvas, frameList, width, height);
-            } catch (err) {
-                if ((err as { status?: CpStatus })?.status === CpStatus.EMPTY_DATA) {
-                    const ctx = canvas.getContext("2d");
-                    ctx?.clearRect(0, 0, canvas.width, canvas.height);
-                } else {
-                    throw err;
-                }
-            }
-            options.onAfterRender?.();
-        };
-
-        const rerender = (): void => {
-            if (disposed || rafId !== null) {
-                return;
-            }
-            if (typeof requestAnimationFrame === "function") {
-                rafId = requestAnimationFrame(() => {
-                    rafId = null;
-                    paintNow();
-                });
-            } else {
-                paintNow();
-            }
-        };
-
-        let hoverActive = false;
-
-        const onPointerMove = (evt: PointerEvent): void => {
-            if (!enableHover || disposed || this.handle === 0) {
-                return;
-            }
-            const rect = canvas.getBoundingClientRect();
-            const cursor: ScreenPoint = {
-                x: evt.clientX - rect.left,
-                y: evt.clientY - rect.top,
-            };
-            const readoutText = options.formatHoverReadout?.(cursor);
-            if (!this.hasCartesianAxes() && readoutText === undefined) {
-                if (hoverActive) {
-                    hoverActive = false;
-                    this.clearHoverOverlay();
-                    rerender();
-                }
-                return;
-            }
-            hoverActive = true;
-            this.setHoverOverlay({
-                active: true,
-                cursorPos: cursor,
-                readoutText,
-            });
-            rerender();
-        };
-
-        const onPointerLeave = (): void => {
-            if (!enableHover || disposed || this.handle === 0) {
-                return;
-            }
-            if (!hoverActive && !this.hasCartesianAxes()) {
-                return;
-            }
-            hoverActive = false;
-            this.clearHoverOverlay();
-            rerender();
-        };
-
-        const onClick = (evt: MouseEvent): void => {
-            if (!enableLegendToggle || disposed || this.handle === 0) {
-                return;
-            }
-            const rect = canvas.getBoundingClientRect();
-            const px = evt.clientX - rect.left;
-            const py = evt.clientY - rect.top;
-            const items = this.computeLegendItems(currentViewport);
-            for (const item of items) {
-                const hr = item.hitRect;
-                if (
-                    px >= hr.left &&
-                    px <= hr.left + hr.width &&
-                    py >= hr.top &&
-                    py <= hr.top + hr.height
-                ) {
-                    const nextVisible = !item.visible;
-                    if (options.onLegendClick) {
-                        options.onLegendClick(item.seriesIdx, nextVisible);
-                    } else {
-                        const st = this.runtime.exports._CpChartSetLegendItemVisible(
-                            this.rawHandle,
-                            item.seriesIdx,
-                            nextVisible ? 1 : 0,
-                        ) as CpStatus;
-                        if (st !== CpStatus.OK && st !== CpStatus.INVALID_ARGUMENT) {
-                            this.runtime.checkStatus(st, "CpChartSetLegendItemVisible");
-                        }
-                    }
-                    rerender();
-                    break;
-                }
-            }
-        };
-
-        let observer: ResizeObserver | null = null;
-        if (typeof ResizeObserver !== "undefined") {
-            observer = new ResizeObserver(() => rerender());
-            observer.observe(canvas);
-        }
-
-        if (enableHover) {
-            canvas.addEventListener("pointermove", onPointerMove, { passive: true });
-            canvas.addEventListener("pointerleave", onPointerLeave, { passive: true });
-        }
-        if (enableLegendToggle) {
-            canvas.addEventListener("click", onClick);
-        }
-
-        paintNow();
-
-        const dispose = (): void => {
-            if (disposed) {
-                return;
-            }
-            disposed = true;
-            if (rafId !== null && typeof cancelAnimationFrame === "function") {
-                cancelAnimationFrame(rafId);
-                rafId = null;
-            }
-            observer?.disconnect();
-            canvas.removeEventListener("pointermove", onPointerMove);
-            canvas.removeEventListener("pointerleave", onPointerLeave);
-            canvas.removeEventListener("click", onClick);
-        };
-
+        const host = new ChartCanvasHost(canvas, this, {
+            hoverCrosshair: options.enableHover ?? true,
+            enableLegendToggle: options.enableLegendToggle ?? true,
+            ...(options.formatHoverReadout
+                ? {
+                      formatHoverReadout: (_hit, cursor) =>
+                          options.formatHoverReadout!(cursor),
+                  }
+                : {}),
+            ...(options.onLegendClick ? { onLegendClick: options.onLegendClick } : {}),
+            ...(options.onAfterRender ? { onAfterRender: options.onAfterRender } : {}),
+        });
+        const dispose = (): void => host.dispose();
         return {
-            rerender,
+            rerender: () => host.requestRender(),
             dispose,
             [Symbol.dispose]: dispose,
         };
@@ -468,7 +333,6 @@ export abstract class ChartBase implements Disposable {
             this.ownedFrameList.destroy();
             this.ownedFrameList = null;
         }
-        this.ownedRenderer = null;
         if (this.handle !== 0) {
             unregisterNativeFinalizer(this);
             this.runtime.exports._CpChartDestroy(this.handle);
@@ -486,6 +350,21 @@ export abstract class ChartBase implements Disposable {
         this.destroy();
     }
 
+    /** Internal helper: validates a native status code and returns `this`. */
+    protected _chk(status: number, op: string): this {
+        this.runtime.checkStatus(status, op);
+        return this;
+    }
+
+    /** Internal helper: runs a scratch-allocated call returning a `uint32` index. */
+    protected _idx(fn: (arena: ScratchArena, outPtr: number) => number, op: string): number {
+        return this.runtime.withScratch((arena) => {
+            const outPtr = arena.alloc(4, 4);
+            this.runtime.checkStatus(fn(arena, outPtr), op);
+            return this.runtime.exports.HEAPU32[outPtr >> 2]!;
+        });
+    }
+
     private ensureOwnedFrameList(viewport: Viewport): FrameList {
         if (this.ownedFrameList === null) {
             this.ownedFrameList = new FrameList(this.runtime, viewport).reserve(
@@ -495,12 +374,5 @@ export abstract class ChartBase implements Disposable {
             );
         }
         return this.ownedFrameList;
-    }
-
-    private ensureOwnedRenderer(): Canvas2DRenderer {
-        if (this.ownedRenderer === null) {
-            this.ownedRenderer = new Canvas2DRenderer(this.runtime);
-        }
-        return this.ownedRenderer;
     }
 }

@@ -1,6 +1,6 @@
 <!--
   @file docs/.vitepress/theme/components/ChartPlayground.vue
-  @description Live interactive 6-chart WebAssembly playground embedded in the
+  @description Live interactive 7-chart WebAssembly playground embedded in the
                ChartplusJS VitePress documentation with real-time data, color,
                theme, 2D/3D controls, and one-click SVG/PNG/PDF/Clipboard export.
   @author Magpiny <magpinytech@gmail.com>
@@ -10,7 +10,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useData, withBase } from "vitepress";
 
-type ChartTab = "line" | "column" | "pie" | "candlestick" | "heatmap" | "sunburst";
+type ChartTab = "line" | "column" | "pie" | "candlestick" | "heatmap" | "sunburst" | "treemap";
 type ThemeKey = "midnight-pro" | "clinical-light" | "nordic-slate" | "terminal-amber";
 
 const { isDark } = useData();
@@ -61,6 +61,15 @@ const sunburstShowLabels = ref(true);
 const sunburstComputeVals = ref("46, 34, 18");
 const sunburstStorageVals = ref("32, 24, 12");
 const sunburstNetworkVals = ref("22, 16");
+
+// 7. Treemap controls
+const treemapShowHeaders = ref(true);
+const treemapShowLabels = ref(true);
+const treemapShowValues = ref(true);
+const treemapPadding = ref(3);
+const treemapAgriVals = ref("38, 31, 14, 11");
+const treemapEnergyVals = ref("45, 26, 17, 8");
+const treemapServiceVals = ref("34, 28, 19, 12");
 
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 const loading = ref(true);
@@ -417,6 +426,78 @@ function rebuildChart(): void {
 
             currentChart = chart;
             currentHost = new cp.ChartCanvasHost(canvasEl.value, chart);
+        } else if (activeChart.value === "treemap") {
+            const chart = new cp.TreemapChart(
+                runtime,
+                {
+                    ...baseConfig,
+                    title: "Regional Sector Output Treemap",
+                    subtitle: "Agriculture, clean energy & digital services — click legend to filter",
+                },
+                {
+                    outerPaddingPx: treemapPadding.value + 2,
+                    innerPaddingPx: treemapPadding.value,
+                    showGroupHeaders: treemapShowHeaders.value,
+                    showLabels: treemapShowLabels.value,
+                    showValues: treemapShowValues.value,
+                },
+            );
+
+            const agri = parseNumberList(treemapAgriVals.value, [38, 31, 14, 11]).map((v) =>
+                Math.max(0.1, v),
+            );
+            const energy = parseNumberList(treemapEnergyVals.value, [45, 26, 17, 8]).map((v) =>
+                Math.max(0.1, v),
+            );
+            const services = parseNumberList(treemapServiceVals.value, [34, 28, 19, 12]).map((v) =>
+                Math.max(0.1, v),
+            );
+
+            const nodes: Array<{
+                id: string;
+                parentId?: string;
+                label: string;
+                value?: number;
+                color?: string;
+            }> = [
+                { id: "agri", label: "Agriculture", color: "#22c55e" },
+                { id: "energy", label: "Clean Energy", color: primaryColor.value },
+                { id: "services", label: "Services & Tech", color: secondaryColor.value },
+            ];
+
+            const agriLabels = ["Tea", "Horticulture", "Coffee", "Avocado", "Dairy"];
+            agri.forEach((value, idx) => {
+                nodes.push({
+                    id: `agri_${idx}`,
+                    parentId: "agri",
+                    label: agriLabels[idx] ?? `Crop ${idx + 1}`,
+                    value,
+                });
+            });
+
+            const energyLabels = ["Geothermal", "Hydropower", "Wind", "Solar", "Biomass"];
+            energy.forEach((value, idx) => {
+                nodes.push({
+                    id: `energy_${idx}`,
+                    parentId: "energy",
+                    label: energyLabels[idx] ?? `Source ${idx + 1}`,
+                    value,
+                });
+            });
+
+            const serviceLabels = ["Mobile Money", "Tourism", "Logistics", "AgTech", "BPO"];
+            services.forEach((value, idx) => {
+                nodes.push({
+                    id: `service_${idx}`,
+                    parentId: "services",
+                    label: serviceLabels[idx] ?? `Sector ${idx + 1}`,
+                    value,
+                });
+            });
+
+            chart.setNodes(nodes);
+            currentChart = chart;
+            currentHost = new cp.ChartCanvasHost(canvasEl.value, chart);
         }
 
         const elapsed = performance.now() - t0;
@@ -497,6 +578,13 @@ function resetDefaults(): void {
     sunburstComputeVals.value = "46, 34, 18";
     sunburstStorageVals.value = "32, 24, 12";
     sunburstNetworkVals.value = "22, 16";
+    treemapShowHeaders.value = true;
+    treemapShowLabels.value = true;
+    treemapShowValues.value = true;
+    treemapPadding.value = 3;
+    treemapAgriVals.value = "38, 31, 14, 11";
+    treemapEnergyVals.value = "45, 26, 17, 8";
+    treemapServiceVals.value = "34, 28, 19, 12";
     exportStatus.value = "Reset controls to defaults";
 }
 
@@ -558,6 +646,13 @@ watch(
         sunburstComputeVals,
         sunburstStorageVals,
         sunburstNetworkVals,
+        treemapShowHeaders,
+        treemapShowLabels,
+        treemapShowValues,
+        treemapPadding,
+        treemapAgriVals,
+        treemapEnergyVals,
+        treemapServiceVals,
     ],
     () => {
         if (!loading.value) {
@@ -628,6 +723,15 @@ onBeforeUnmount(() => {
                 @click="activeChart = 'sunburst'"
             >
                 6. Sunburst
+            </button>
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="activeChart === 'treemap'"
+                :class="['cp-pg-tab', { active: activeChart === 'treemap' }]"
+                @click="activeChart = 'treemap'"
+            >
+                7. Treemap
             </button>
         </div>
 
@@ -780,6 +884,31 @@ onBeforeUnmount(() => {
                     <label class="cp-pg-field">
                         <span>Network Children</span>
                         <input v-model="sunburstNetworkVals" type="text" />
+                    </label>
+                </template>
+
+                <!-- 7. Treemap Controls -->
+                <template v-else-if="activeChart === 'treemap'">
+                    <label class="cp-pg-field">
+                        <span>Tile Padding: {{ treemapPadding }} px</span>
+                        <input v-model.number="treemapPadding" type="range" min="1" max="8" step="1" />
+                    </label>
+                    <div class="cp-pg-toggles">
+                        <label><input v-model="treemapShowHeaders" type="checkbox" /> Group Headers</label>
+                        <label><input v-model="treemapShowLabels" type="checkbox" /> Labels</label>
+                        <label><input v-model="treemapShowValues" type="checkbox" /> Values</label>
+                    </div>
+                    <label class="cp-pg-field">
+                        <span>Agriculture (Tea, Horti, Coffee, Avocado)</span>
+                        <input v-model="treemapAgriVals" type="text" />
+                    </label>
+                    <label class="cp-pg-field">
+                        <span>Clean Energy (Geo, Hydro, Wind, Solar)</span>
+                        <input v-model="treemapEnergyVals" type="text" />
+                    </label>
+                    <label class="cp-pg-field">
+                        <span>Services (Mobile Money, Tourism, Logistics, AgTech)</span>
+                        <input v-model="treemapServiceVals" type="text" />
                     </label>
                 </template>
             </aside>

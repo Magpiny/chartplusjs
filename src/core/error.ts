@@ -26,7 +26,7 @@ export class ChartplusError extends Error {
         detail = "",
         statusName?: string,
     ) {
-        const resolvedName = statusName ?? CpStatus[status] ?? "CP_STATUS_UNKNOWN";
+        const resolvedName = statusName ?? Object.keys(CpStatus)[status] ?? "CP_STATUS_UNKNOWN";
         const formattedStatus = resolvedName.startsWith("CP_STATUS_")
             ? resolvedName
             : `CP_STATUS_${resolvedName}`;
@@ -59,5 +59,5 @@ export function checkCpStatus(
     const msgPtr = exports._CpGetLastErrorMessage();
     const detail = msgPtr !== 0 ? exports.UTF8ToString(msgPtr) : "";
     exports._CpClearLastError();
-    throw new ChartplusError(status, context, detail, statusName);
+    throw new ChartplusError(status as CpStatus, context, detail, statusName);
 }

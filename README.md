@@ -5,13 +5,12 @@
 [![Coverage](https://img.shields.io/badge/coverage-68%25%20overall%20%7C%2087%25%20charts-22c55e)](https://github.com/Magpiny/chartplusjs/actions/workflows/ci.yml)
 [![User & Technical Docs](https://img.shields.io/badge/docs-magpiny.github.io%2Fchartplusjs-0b1d3a)](https://magpiny.github.io/chartplusjs/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-38bdf8)](./LICENSE)
-[![Socket Badge](https://badge.socket.dev/npm/package/chartplusjs/1.9.2)](https://badge.socket.dev/npm/package/chartplusjs/1.9.2)
 
 **Charts that stay silky smooth — whether you are plotting 12 monthly sales numbers or 100,000 live sensor readings.**
 
-Most web charting libraries feel great right up until your product succeeds. Suddenly your users zoom into a year of financial candles, stream real-time telemetry from a device, or try to export a crisp report to PDF — and the browser tab starts to stutter.
+Scrub through a year of tick-level candles. Stream 10 kHz hardware telemetry live into a canvas without waking the garbage collector. Export a print-ready vector PDF five minutes before the deck goes out. Everything runs at a locked 60–120 fps, with the kind of instant, native-app snap that turns a dashboard into the tab your users leave open all day.
 
-We built **ChartplusJS** because data visualization on the web shouldn't force you to choose between beauty and speed. Under the hood, a fast WebAssembly engine does all the heavy math while you write clean, friendly TypeScript. There are **zero runtime dependencies**, **30 chart types out of the box**, and one-line **SVG, PNG, and PDF export**.
+**ChartplusJS** pairs a deterministic C++23 & WebAssembly geometry engine with a clean, idiomatic TypeScript API you can wire up in thirty seconds. It ships at **~19.1 KB gzipped** with **zero runtime dependencies**, **33 2D/3D chart types out of the box**, wait-free streaming queues, and one-line **SVG, Retina PNG, PDF, and clipboard export**.
 
 ### Documentation & Live Playground
 
@@ -19,11 +18,11 @@ We built **ChartplusJS** because data visualization on the web shouldn't force y
 - 🎮 **Interactive Live Playground:** **https://magpiny.github.io/chartplusjs/playground**
 - 🛠️ **Technical API Reference (TypeDoc):** **https://magpiny.github.io/chartplusjs/typedoc/**
 
-### What's New in v1.9.2
+### What's New in v0.2.4
 
-- **30 Charts Out of the Box:** Added **`WindRoseChart`** (directional stacked-petal compass sectors) and **`SunburstChart`** (concentric hierarchical trees) with full C++23 WebAssembly parity and an interactive Sunburst tab in the Live Playground.
-- **Circular Chart Audit & Zero-Config Legend Toggling:** Non-Cartesian charts (`Pie`, `Radar`, `Polar`, `Smith`, `Funnel`, `WindRose`, `Sunburst`) now use `RadialChartConfig`, omit Cartesian axes/crosshairs (`hasCartesianAxes()`), and support built-in click-to-toggle legends (`setLegendItemVisible()`).
-- **Smaller, Faster & Hardened npm Bundle:** Cut minified bundle size by **~52%** (~21.5 KB gzipped) via esbuild minification and tree-shaking, added Canvas2D font/state caching, and hardened filename sanitization and WASM memory bounds checks.
+- **3 New Charts (33 Total):** You can now build **`SankeyChart`** flow diagrams, **`TreemapChart`** hierarchical breakdowns (try it live in the Interactive Playground!), and GitHub-style **`CalendarHeatmapChart`** activity grids right out of the box.
+- **Smaller & Faster to Load (~19.1 KB Gzipped):** We trimmed the JavaScript bundle down to **~19.1 KB gzipped** (`72 KB` minified) and shrank the WebAssembly binary by **26%** (from `965 KB` to **`710 KB`**), so charts load noticeably faster on every page.
+- **Safer, Cleaner & Easier to Inspect:** Added runtime compatibility and capability checks (`checkAbiCompatibility()` and `getAbiCapabilities()`), cached default layout margins for smoother frames, tightened memory and input safety checks, and backed it all with new leak and data-integrity tests.
 
 ---
 
@@ -100,14 +99,14 @@ const host = new ChartCanvasHost(canvas, chart);
 
 ---
 
-## All 30 Charts Included
+## All 33 Charts Included
 
 Every chart shares the same consistent API, themes, and export pipeline:
 
 - **Everyday Essentials:** Line & Area, Scatter Cluster, Vertical Column, Horizontal Bar, Dual-Axis Combo, Pie & Doughnut, Live Streaming Telemetry
 - **Financial & Trading:** Candlestick & OHLC, Heikin-Ashi, Renko Bricks, Kagi Reversal, Volume Profile
-- **Statistics & Science:** Histogram, Matrix Heatmap, Box & Whisker, Violin (KDE), Bubble, Contour Isolines, Error Bars & Confidence Bands, Horizon, Wind Rose
-- **Planning, Business & Engineering:** Radar / Spider, Gantt Timeline, Waterfall Bridge, Funnel, Polar, RF Smith Chart, Hierarchical Sunburst, and multi-layer `CompositeChart` overlays
+- **Statistics & Science:** Histogram, Matrix Heatmap, Calendar Heatmap, Box & Whisker, Violin (KDE), Bubble, Contour Isolines, Error Bars & Confidence Bands, Horizon, Wind Rose
+- **Planning, Business & Engineering:** Radar / Spider, Gantt Timeline, Waterfall Bridge, Funnel, Polar, RF Smith Chart, Hierarchical Sunburst, Sankey Flow Diagram, Squarified Treemap, and multi-layer `CompositeChart` overlays
 
 ---
 
@@ -143,7 +142,7 @@ await copyChartToClipboard(chart, size, { scale: 2 });
 
 ## Learn More & Contribute
 
-- **Step-by-step tutorials & all 30 chart guides:** [https://magpiny.github.io/chartplusjs/](https://magpiny.github.io/chartplusjs/)
+- **Step-by-step tutorials & all 33 chart guides:** [https://magpiny.github.io/chartplusjs/](https://magpiny.github.io/chartplusjs/)
 - **Technical API & internals (TypeDoc):** [https://magpiny.github.io/chartplusjs/typedoc/](https://magpiny.github.io/chartplusjs/typedoc/)
 - **Contributing & coding guidelines:** [CONTRIBUTING.md](./CONTRIBUTING.md) · [CODING_GUIDELINES.md](./CODING_GUIDELINES.md)
 

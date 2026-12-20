@@ -34,7 +34,7 @@ features:
     details: Drop into Vite, React, Next.js, Webpack, Web Workers, Node.js (ESM & CJS), pnpm, Bun, and Deno — with deterministic Symbol.dispose cleanup and FinalizationRegistry safety.
 ---
 
-::: tip What's New in v0.2.4
+::: tip What's New in v2.0.0
 - **3 New Charts (33 Total):** Build **`SankeyChart`** flow diagrams, **`TreemapChart`** hierarchical breakdowns (try it live in the [Interactive Playground](/playground)!), and GitHub-style **`CalendarHeatmapChart`** activity grids right out of the box.
 - **Smaller & Faster to Load (~19.1 KB Gzipped):** Trimmed the JavaScript bundle down to **~19.1 KB gzipped** (`72 KB` minified) and shrank the WebAssembly binary by **26%** (`965 KB` → **`710 KB`**) for faster page loads.
 - **Safer, Cleaner & Easier to Inspect:** Added runtime compatibility and capability checks (`checkAbiCompatibility()` and `getAbiCapabilities()`), cached default layout margins for smoother frames, and added dedicated memory-leak and data-integrity tests.

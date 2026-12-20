@@ -8,3 +8,5 @@ docs/public/typedoc/
 coverage/
 release-artifacts/
 *.tgz
+agensi-skills/
+.agents/

@@ -1,6 +1,6 @@
 /**
  * @file docs/.vitepress/config.ts
- * @description VitePress site configuration for ChartplusJS v0.2.4 — unified User Docs
+ * @description VitePress site configuration for ChartplusJS v2.0.0 — unified User Docs
  *              (all 33 charts + SVG/PNG/PDF export), Contributor Guide, and TypeDoc Technical API.
  * @author Magpiny <magpinytech@gmail.com>
  * @license Apache-2.0
@@ -58,7 +58,7 @@ export default defineConfig({
                 activeMatch: "/contributing/",
             },
             {
-                text: "v0.2.4",
+                text: "v2.0.0",
                 items: [
                     {
                         text: "Technical API (TypeDoc)",
@@ -106,7 +106,7 @@ export default defineConfig({
                     ],
                 },
                 {
-                    text: "Extended 23 Charts (v0.2.4)",
+                    text: "Extended 23 Charts (v2.0.0)",
                     collapsed: false,
                     items: [
                         { text: "11–14. Financial Extended", link: "/charts/financial-extended" },
@@ -133,7 +133,7 @@ export default defineConfig({
                     ],
                 },
                 {
-                    text: "Extended 23 Charts (v0.2.4)",
+                    text: "Extended 23 Charts (v2.0.0)",
                     items: [
                         { text: "11–14. Heikin-Ashi, Renko, Kagi & Volume Profile", link: "/charts/financial-extended" },
                         { text: "15–20. Box, Violin, Bubble, Contour, Error Bar & Horizon", link: "/charts/statistical-and-scientific" },

@@ -2,7 +2,7 @@
 
 All notable changes to `chartplusjs` are documented in this file.
 
-## [0.2.4] - 2026-12-14
+## [2.0.0] - 2026-12-20
 
 ### Added
 - **Full Feature Parity with `chartplus` `v0.2.4` (33 Charts Total):**

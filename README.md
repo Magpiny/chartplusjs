@@ -18,7 +18,7 @@ Scrub through a year of tick-level candles. Stream 10 kHz hardware telemetry liv
 - 🎮 **Interactive Live Playground:** **https://magpiny.github.io/chartplusjs/playground**
 - 🛠️ **Technical API Reference (TypeDoc):** **https://magpiny.github.io/chartplusjs/typedoc/**
 
-### What's New in v0.2.4
+### What's New in v2.0.0
 
 - **3 New Charts (33 Total):** You can now build **`SankeyChart`** flow diagrams, **`TreemapChart`** hierarchical breakdowns (try it live in the Interactive Playground!), and GitHub-style **`CalendarHeatmapChart`** activity grids right out of the box.
 - **Smaller & Faster to Load (~19.1 KB Gzipped):** We trimmed the JavaScript bundle down to **~19.1 KB gzipped** (`72 KB` minified) and shrank the WebAssembly binary by **26%** (from `965 KB` to **`710 KB`**), so charts load noticeably faster on every page.

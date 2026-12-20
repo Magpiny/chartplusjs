@@ -2,7 +2,7 @@
   "$schema": "https://typedoc.org/schema.json",
   "entryPoints": ["src/index.ts"],
   "out": "docs/public/typedoc",
-  "name": "ChartplusJS Technical API Reference (v0.2.4)",
+  "name": "ChartplusJS Technical API Reference (v2.0.0)",
   "readme": "none",
   "includeVersion": true,
   "excludePrivate": true,

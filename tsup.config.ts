@@ -60,7 +60,7 @@ export default defineConfig({
     esbuildOptions(options) {
         options.legalComments = "none";
         options.banner = {
-            js: "/* chartplusjs v0.2.4 | Apache-2.0 | https://github.com/Magpiny/chartplusjs */",
+            js: "/* chartplusjs v2.0.0 | Apache-2.0 | https://github.com/Magpiny/chartplusjs */",
         };
     },
 });

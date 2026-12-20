@@ -13,6 +13,8 @@ export default tseslint.config(
             "docs/**",
             "scripts/**",
             "tests/**",
+            "agensi-skills/**",
+            ".agents/**",
             "*.config.mjs",
             "*.config.ts",
         ],
